@@ -20,9 +20,9 @@ const chev='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/>
 /* ---------- state ---------- */
 const tid=n=>'t'+hash(norm(n));
 const conf=()=>raw.settings.find(x=>x.id==='main')||{};
-const THEMES=[['ice','Ice'],['ember','Ember'],['forest','Forest'],['mono','Mono']];
+const THEMES=[['mono','Mono'],['ice','Ice'],['ember','Ember'],['forest','Forest']];
 function setTheme(t){
-  t=THEMES.some(x=>x[0]===t)?t:'ice';document.documentElement.dataset.theme=t;
+  t=THEMES.some(x=>x[0]===t)?t:'mono';document.documentElement.dataset.theme=t;
   document.querySelector('meta[name=theme-color]').content=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
   try{localStorage.setItem('payday-theme',t)}catch{}
 }
@@ -81,7 +81,7 @@ const totals=p=>{const rs=S.by[p];return{left:sum(rs),inn:sum(rs.filter(r=>r.a>0
 function drawList(){
   const p=ui.p,cur=p===last(),ft=isFut(p),np=shiftM(p,1),dl=days(today(),end(p)),T=totals(p),pl=-sum(S.by[p].filter(r=>r.a<0&&(r.pl||r.d>today())));
   $('due').innerHTML=cur&&dl<=3?`<div class="duebar"><span>Salary in? Usually around ${dLab(end(p))}</span><button class="btn" data-act="start">Start ${MN[+np.slice(5)-1]}</button></div>`:'';
-  if(!inClaude&&!S.rows.length&&!S.fut.length)$('due').innerHTML='<div class="duebar"><span>Welcome! Load a backup, connect your other device, or just add your first expense.</span><button class="btn" data-tab="settings">Bring my budget</button></div>';
+  if(!inClaude&&!S.rows.length&&!S.fut.length)$('due').innerHTML='<div class="duebar"><span>Welcome! Load your backup, or just add your first expense.</span><button class="btn" data-tab="settings">Bring my budget</button></div>';
   $('sum').innerHTML=`<strong class="${T.left<0?'over':''}">${eur(Math.abs(T.left))}</strong> <span>${ft&&T.left>=0?'left to spend':T.left<0?'overspent':'left'}</span><div class="meter"><i class="${T.left<0?'ov':''}" style="width:${T.inn?Math.min(100,T.out/T.inn*100):0}%"></i></div><p>${e0(T.out)} of ${e0(T.inn)} ${ft?'taken':'spent'}${pl?` · ${e0(pl)} planned`:''}${cur&&dl>0&&T.left>0?` · ${e0(T.left/dl)} a day`:''}${ft?' · '+usualLine(T.left):''}</p>`;
   document.querySelector('.side').hidden=ui.search&&innerWidth<900;$('sbox').hidden=!ui.search;$('sbtn').setAttribute('aria-pressed',ui.search);
   document.querySelector('#qa>label').textContent=ft?`Plan for ${MN[+p.slice(5)-1]}`:'Add an expense';$('qi').placeholder=ft?'car inspection 500':'kaufland 23,40';
@@ -223,7 +223,7 @@ function drawChart(){
 
 /* ---------- settings ---------- */
 function drawSettings(){
-  $('themes').innerHTML=THEMES.map(([k,n])=>`<button type="button" class="th" data-theme="${k}" data-settheme="${k}" aria-pressed="${k===(conf().theme||'ice')}"><i></i><u>${['--acc','--mid','--good','--over'].map(c=>`<s style="--c:var(${c})"></s>`).join('')}</u>${n}</button>`).join('');
+  $('themes').innerHTML=THEMES.map(([k,n])=>`<button type="button" class="th" data-theme="${k}" data-settheme="${k}" aria-pressed="${k===(conf().theme||'mono')}"><i></i><u>${['--acc','--mid','--good','--over'].map(c=>`<s style="--c:var(${c})"></s>`).join('')}</u>${n}</button>`).join('');
   const line=(act,t,s,v)=>`<button type="button" class="row" data-act="${act}"><span><b>${t}</b><small>${s}</small></span><em>${v}</em>${chev}</button>`;
   $('srows').innerHTML=line('payday','Salary day','A new month usually starts here',(conf().day||24)+'th'.replace('th',{1:'st',2:'nd',3:'rd'}[(conf().day||24)%10]||'th'))+line('salary','Salary',conf().salary?'Set by you':'From your last salary',e0(salary()))+line('est','Usual spending',raw.limits.some(l=>l.id==='everyday')?'Set by you':'From your last 6 months',e0(everyday()));
   $('shotbox').hidden=!inClaude;drawDevice();
@@ -234,9 +234,10 @@ let installer=null,syncErr='';
 const SY='M5 9a7 7 0 0 1 13-1M19 15a7 7 0 0 1-13 1M18 4v4h-4M6 20v-4h4',PH='M7 3h10v18H7zM11 18h2';
 const syncText=()=>({idle:'Up to date',busy:'Syncing…',offline:'Offline. Syncs when you are back.',error:syncErr})[Store.state];
 function drawDevice(){
-  if(inClaude)return;$('device').hidden=false;
+  if(inClaude)return;
   const line=(act,ic,t,s)=>`<button type="button" class="row" data-act="${act}"><i class="ci" style="--h:var(--acc)">${svg(ic)}</i><span><b>${t}</b><small>${esc(s)}</small></span>${chev}</button>`;
-  $('devrows').innerHTML=(installer?line('install','M12 4v11M7 11l5 5 5-5M4 20h16','Install budgetto','On your home screen or dock'):'')+(Store.code?line('sync',SY,'Sync',syncText())+line('pair',PH,'Add another device','Scan a code'):line('syncon',SY,'Turn on sync','Phone and PC, encrypted')+line('joinform',PH,'Connect to my other device','With its code'));
+  const rows=(installer?line('install','M12 4v11M7 11l5 5 5-5M4 20h16','Install budgetto','On your home screen or dock'):'')+(!Store.canSync?'':Store.code?line('sync',SY,'Sync',syncText())+line('pair',PH,'Add another device','Scan a code'):line('syncon',SY,'Turn on sync','Phone and PC, encrypted')+line('joinform',PH,'Connect to my other device','With its code'));
+  $('devrows').innerHTML=rows;$('device').hidden=!rows;
 }
 const pairLink=()=>location.origin+location.pathname+'#sync='+Store.code;
 async function pairSheet(){
@@ -553,7 +554,7 @@ function arrive(){
   if(inClaude)return;const q=new URLSearchParams(location.search),m=/^#sync=(.+)$/.exec(location.hash);
   if(m||location.search)history.replaceState(null,'',location.pathname);
   if(TABS.includes(q.get('tab')))go(q.get('tab'));if(q.has('add'))focusQuick();
-  if(m){const c=Store.cleanCode(decodeURIComponent(m[1]));if(c&&c!==Store.code)joinForm(c)}
+  if(m){const c=Store.cleanCode(decodeURIComponent(m[1]));if(c&&Store.canSync&&c!==Store.code)joinForm(c)}
 }
 (async()=>{
   const no=m=>{if(!shown)$('status').textContent=m};

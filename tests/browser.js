@@ -3,7 +3,7 @@ const{chromium}=require(process.env.PLAYWRIGHT||'playwright'),fs=require('fs'),p
 const A=(x,m)=>{console.log(x?'ok  ':'FAIL',m);if(!x)process.exitCode=1},U='http://localhost:8788/budgetto/',shots=path.join(__dirname,'shots');fs.mkdirSync(shots,{recursive:true});
 const demo={app:'budgetto',version:1,docs:{'history/2026-11':{rows:[{id:'h1',n:'Salary',a:2500,c:'Work',s:'fixed',t:'',k:''},{id:'h2',n:'Rent',a:-900,c:'Household',s:'fixed',t:'',k:''},{id:'h3',n:'Supermarket',a:-320,c:'Food',s:'daily',t:'',k:''}]},'history/2026-12':{rows:[{id:'d1',n:'Salary',a:2500,c:'Work',s:'fixed',t:'',k:''},{id:'d2',n:'Rent',a:-900,c:'Household',s:'fixed',t:'',k:''}]},'fixed/rent':{n:'Rent',a:-900,c:'Household'}}};
 (async()=>{
-  const{srv,app}=await serve(8788),b=await chromium.launch(process.env.CHROME?{executablePath:process.env.CHROME,args:['--no-sandbox']}:{});
+  const{srv,pages,app}=await serve(8788),b=await chromium.launch(process.env.CHROME?{executablePath:process.env.CHROME,args:['--no-sandbox']}:{});
   const device=async(w,h)=>{const x=await b.newContext({viewport:{width:w,height:h},reducedMotion:'reduce',timezoneId:'Europe/Berlin',permissions:['clipboard-read','clipboard-write']}),p=await x.newPage();p.setDefaultTimeout(6000);
     p.on('pageerror',e=>A(false,'page error '+e.message));p.on('console',m=>{if(/Content Security|Refused/.test(m.text()))A(false,m.text())});await p.clock.setFixedTime(new Date('2026-12-28T10:00:00Z'));return{x,p,sum:()=>p.textContent('#sum'),add:async t=>{await p.click('nav [data-tab=list]');await p.fill('#qi',t);await p.press('#qi','Enter');await p.waitForFunction(()=>!document.querySelector('#qi').value)},shot:n=>p.screenshot({path:`${shots}/${n}.png`,animations:'disabled'})}};
   const pc=await device(1280,860),ph=await device(390,844);
@@ -25,5 +25,5 @@ const demo={app:'budgetto',version:1,docs:{'history/2026-11':{rows:[{id:'h1',n:'
   // delete travels too
   await pc.p.click('#toast button');await pc.p.waitForTimeout(1300);await ph.p.evaluate(()=>Store.sync());A((await ph.sum()).includes('1,582.00'),'undo reaches the phone '+await ph.sum());
   const blobs=[...app.live.values()].flatMap(s=>s.all('SELECT data FROM docs')).map(r=>Buffer.from(r.data,'base64').toString('latin1')).join('');A(blobs.length>0&&!/Rent|lidl|Salary|"a"/i.test(blobs),'server holds nothing readable');
-  await b.close();srv.close();
+  await b.close();srv.close();pages.close();
 })().catch(e=>{console.log(e);process.exit(1)});

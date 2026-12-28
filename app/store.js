@@ -1,7 +1,7 @@
 // Storage for the installed app: everything lives on the device (IndexedDB) and works offline.
 // Sync is optional. Records are encrypted here, so the server only ever holds unreadable blobs.
 const Store=(()=>{
-  const B32='0123456789ABCDEFGHJKMNPQRSTVWXYZ',API='api/sync',td=new TextDecoder,te=new TextEncoder;
+  const B32='0123456789ABCDEFGHJKMNPQRSTVWXYZ',API=document.querySelector('meta[name=budgetto-sync]')?.content||'',td=new TextDecoder,te=new TextEncoder;
   const docs=new Map(),subs=[],listeners=new Set();
   let idb,meta={since:0},keys=null,state='off',timer,running=null,again=false,bc;
 
@@ -29,7 +29,7 @@ const Store=(()=>{
     const r=indexedDB.open('budgetto',1);r.onupgradeneeded=()=>{r.result.createObjectStore('docs');r.result.createObjectStore('meta')};idb=await req(r);
     const s=idb.transaction('docs').objectStore('docs'),[ks,vs]=await Promise.all([req(s.getAllKeys()),req(s.getAll())]);ks.forEach((k,i)=>docs.set(k,vs[i]));
     meta=await req(idb.transaction('meta').objectStore('meta').get('sync'))||meta;
-    if(meta.code)keys=await derive(meta.code);
+    if(meta.code&&API)keys=await derive(meta.code);
     if('BroadcastChannel'in self){bc=new BroadcastChannel('budgetto');bc.onmessage=async e=>{for(const p of e.data){const d=await req(idb.transaction('docs').objectStore('docs').get(p));if(d)docs.set(p,d)}emit(new Set(e.data.map(p=>p.split('/')[0])))}}
     if(keys){set('idle');sync()}
     addEventListener('online',()=>sync());document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
@@ -81,5 +81,5 @@ const Store=(()=>{
     try{await round();set('idle')}catch(e){[meta,keys]=old;await saveMeta();for(const[p,x]of was)if(docs.has(p))docs.get(p).dirty=x;set(keys?'idle':'off');throw e}
   }
   async function leave(){keys=null;meta={since:0};await saveMeta();set('off')}
-  return{open,sync,join,leave,newCode,cleanCode,on:f=>listeners.add(f),get code(){return meta.code},get state(){return state},get at(){return meta.at}};
+  return{canSync:!!API,open,sync,join,leave,newCode,cleanCode,on:f=>listeners.add(f),get code(){return meta.code},get state(){return state},get at(){return meta.at}};
 })();

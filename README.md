@@ -5,26 +5,26 @@
 A budget that runs from salary to salary. An installable app for phone and PC that works offline.
 
 - `app/` the app itself: plain HTML, CSS and JavaScript, no framework
-- `worker/` the small server: serves the app and syncs devices
+- `worker/` the small server: optional, syncs devices
 - `scripts/` build, local server, icons
 - `tests/` checks, all with made-up numbers
 
 ## Run it here
 
     npm install
-    npm run dev            # http://localhost:8787/budgetto/
+    npm run dev            # http://localhost:8787/budgetto/, with sync
     npm test
     npm run test:browser   # needs: npx playwright install chromium
 
-## Put it on tiroshko.com/budgetto
+## Online
 
-It runs on Cloudflare Workers, and the free plan is enough for one person. The domain has to be a zone in the Cloudflare account, with its DNS record proxied (orange cloud).
+GitHub Pages serves it at https://tiroshko.com/budgetto/. Every push to `main` is tested and then published.
 
-1. In the Cloudflare dashboard, open Workers & Pages, create a Worker from a Git repository and choose this one.
-2. Keep the deploy command `npx wrangler deploy`. `wrangler.jsonc` holds the address, the storage and the build.
-3. Open https://tiroshko.com/budgetto/ and turn on sync there first. The server accepts one budget (`MAX_SPACES`), and the first one takes the place.
+Once, in the repository: Settings > Pages, set Source to "GitHub Actions" and the custom domain to `tiroshko.com`. A private repository needs GitHub Pro for this. The domain's records already point to GitHub. The site itself is public, but it holds only the app, never any numbers.
 
-Every push to `main` then updates the app. Other pages on the domain are not touched.
+## Sync server
+
+Optional, on a free Cloudflare account: `npx wrangler login`, then `npm run deploy:sync`. Put the address it prints, plus `/sync`, into `budgetto.config.json` and push. Then turn on sync in the app: the server accepts one budget (`MAX_SPACES`), and the first one takes the place.
 
 ## Data
 

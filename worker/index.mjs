@@ -1,14 +1,20 @@
-// budgetto server: serves the app and keeps an encrypted copy of the records so devices can sync.
+// budgetto sync server: keeps an encrypted copy of the records so devices can sync.
 // It never sees amounts, names or categories: those are encrypted on the device.
 const HEX=/^[0-9a-f]{64}$/,PAGE=200,MAX_BODY=4e6;
 const json=(o,status=200)=>new Response(JSON.stringify(o),{status,headers:{'content-type':'application/json','cache-control':'no-store'}});
 
 export default{
   async fetch(request,env){
-    const url=new URL(request.url);
-    if(!url.pathname.endsWith('/api/sync'))return env.ASSETS.fetch(request);
+    const origin=request.headers.get('origin'),known=(env.ORIGINS||'').split(' ').includes(origin);
+    const cors={'access-control-allow-origin':origin,'access-control-allow-headers':'authorization, content-type','access-control-allow-methods':'POST','access-control-max-age':'86400',vary:'origin'};
+    if(origin&&!known)return json({error:'origin'},403);
+    if(request.method==='OPTIONS')return new Response(null,{status:204,headers:known?cors:{}});
+    const r=await this.sync(request,env);if(!known)return r;
+    const out=new Response(r.body,r);for(const k in cors)out.headers.set(k,cors[k]);return out;
+  },
+  async sync(request,env){
+    if(new URL(request.url).pathname!=='/sync')return json({error:'path'},404);
     if(request.method!=='POST')return json({error:'method'},405);
-    const origin=request.headers.get('origin');if(origin&&origin!==url.origin)return json({error:'origin'},403);
     const space=/^Bearer (\S+)$/.exec(request.headers.get('authorization')||'')?.[1];
     if(!space||!HEX.test(space))return json({error:'code'},401);
     const text=await request.text();if(text.length>MAX_BODY)return json({error:'size'},413);
