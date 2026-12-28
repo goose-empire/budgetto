@@ -121,7 +121,7 @@ dialog form{padding:16px 16px 0;display:grid;gap:16px;grid-template-columns:minm
 @media(max-width:640px){
 #top{min-height:48px}#themes{grid-template-columns:1fr 1fr}
 nav{position:fixed;inset:auto 0 0;gap:0;margin:0;background:var(--nav);border-top:1px solid var(--line);padding:4px 4px calc(8px + env(safe-area-inset-bottom,0px));z-index:6;display:grid;grid-template-columns:1fr 1fr 64px 1fr 1fr}
-nav button{flex-direction:column;gap:2px;height:52px;padding:0;justify-content:center;font-size:var(--t1)}nav button:nth-child(3){grid-column:4}
+nav button{flex-direction:column;gap:2px;height:52px;padding:0;justify-content:center;font-size:var(--t1)}nav button:nth-child(3){grid-column:4}:lang(uk) nav{grid-template-columns:1fr 1fr 64px .7fr 1.3fr}:lang(uk) nav button{font-stretch:75%;letter-spacing:-.06em}
 nav button svg{box-sizing:content-box;padding:4px 16px;border-radius:var(--r2)}nav [aria-current] svg{background:color-mix(in oklab,var(--acc) 20%,var(--nav));box-shadow:0 0 16px color-mix(in oklab,var(--acc) 25%,transparent)}
 #plus{display:grid;place-items:center;position:fixed;z-index:7;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:50%;margin-left:-28px;width:56px;height:56px;border-radius:var(--r3);background:var(--acc);color:var(--acci)}#plus svg{width:24px;height:24px}
 body{padding-bottom:96px}.bar2{bottom:calc(64px + env(safe-area-inset-bottom,0px))}.bar2 .btn{flex:1}
