@@ -49,6 +49,11 @@ const demo={app:'budgetto',version:1,docs:{'history/2026-11':{rows:[{id:'h1',n:'
   await ph.x.setOffline(false);await ph.p.evaluate(()=>Store.sync());await ph.p.evaluate(()=>Store.sync());await pc.p.evaluate(()=>Store.sync());A((await ph.sum()).includes('1,580.00')&&(await pc.sum()).includes('1,580.00'),'both catch up');
   // delete travels too
   await pc.p.click('#toast button');await pc.p.waitForTimeout(1300);await ph.p.evaluate(()=>Store.sync());A((await ph.sum()).includes('1,582.00'),'undo reaches the phone '+await ph.sum());
+  // the language changes in place and reaches the other device
+  const speak=async(l,word)=>{await pc.p.click('nav [data-tab=settings]');await pc.p.check(`#langs [value=${l}]`,{force:true});await pc.p.waitForFunction(w=>document.querySelector('nav [data-tab=list]').textContent.includes(w),word);await pc.p.waitForTimeout(1300);await pc.p.evaluate(()=>Store.sync());await ph.p.evaluate(()=>Store.sync());await ph.p.waitForFunction(w=>document.querySelector('nav [data-tab=list]').textContent.includes(w),word)};
+  A(/^Version \d+\.\d+\.\d+ · .+ · build [0-9a-f]{7}$/.test(await pc.p.textContent('#ver')||(await pc.p.click('nav [data-tab=settings]'),await pc.p.textContent('#ver'))),'version in Settings');
+  await speak('uk','Витрати');await pc.shot('ukrainian');A((await pc.p.textContent('#ver')).startsWith('Версія'),'Ukrainian on both devices');
+  await ph.p.reload();await ph.p.waitForSelector('#app:not([hidden])');A((await ph.p.textContent('#mname')).startsWith('Січень')||(await ph.p.textContent('#mname')).startsWith('Грудень'),'Ukrainian is kept');await speak('en','Expenses');
   // the rules: strangers get nothing, owners cannot overwrite newer changes with older ones
   const J={'content-type':'application/json'},DB='http://127.0.0.1:8085/v1/projects/demo-budgetto/databases/(default)/documents';
   const who=async sub=>{const r=await(await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key=demo',{method:'POST',headers:J,body:JSON.stringify({postBody:'providerId=google.com&id_token='+encodeURIComponent(JSON.stringify({sub,email:sub+'@example.com',email_verified:true})),requestUri:'http://localhost',returnSecureToken:true})})).json();return{uid:r.localId,h:{...J,authorization:'Bearer '+r.idToken}}};

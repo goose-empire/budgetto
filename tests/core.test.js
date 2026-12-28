@@ -29,3 +29,16 @@ test('a fixed day falls inside the salary month',()=>{
   A.equal(c.dayIn('2027-03',31,{'2027-03':'2027-02-24'}),'2027-02-28');
 });
 test('a charge once later is no instalment',()=>A.equal(c.instOf({s:'inst',lt:true,k:'1/2 x'}),null));
+test('Ukrainian words set the day and the month',()=>{
+  A.deepEqual(q('кава 4,50 вчора'),[['кава',-4.5,'12-27']]);
+  A.deepEqual(['техогляд 500 у березні','техогляд 500 березень','квитки 90 в лютому 2028'].map(s=>c.parseQuick(s,T)[0].m),['2027-03','2027-03','2028-02']);
+});
+test('every text has a Ukrainian version',()=>{
+  const read=f=>require('fs').readFileSync(__dirname+'/../app/'+f,'utf8'),{UK}=require('../app/i18n.js'),src=read('app.js')+read('store.js');
+  const all=(s,re)=>[...s.matchAll(re)].map(m=>m[1].trim()),page=read('index.html').split('<body>')[1].split('<script')[0];
+  const used=all(src,/\$t\('([^']*)'/g),thrown=all(src+read('core.js'),/Error\('([^']+)'/g),shown=[...all(page,/>([^<>]*[A-Za-z][^<>]*)</g),...all(page,/(?:aria-label|placeholder)="([^"]+)"/g)];
+  A.ok(used.length>200);
+  const has=k=>Object.keys(UK).some(x=>x.trim()===k)||['budgetto','English','kaufland 23,40'].includes(k);
+  A.deepEqual([...used,...thrown,...shown].filter(k=>!has(k)),[]);
+  for(const[k,v]of Object.entries(UK))if(typeof v==='string')A.deepEqual((v.match(/\{\d\}/g)||[]).sort(),(k.match(/\{\d\}/g)||[]).sort(),k);
+});

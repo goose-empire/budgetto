@@ -1,8 +1,12 @@
 // Pure budget logic: no page access here, so it can be tested on its own.
 const CATS=['Household','Food','Shopping','Travel','Car & Transport','Sport','Party & Cafe','Health','Invest','Donat','Work'];
 const MN=['January','February','March','April','May','June','July','August','September','October','November','December'];
-const mName=p=>MN[+p.slice(5)-1]+' '+p.slice(0,4);
-const mShort=p=>MN[+p.slice(5)-1].slice(0,3);
+// Ukrainian needs the month in the right case: a "січень" (plain), g "січня" (until, since), l "січні" (in). Without a case it stands alone, "Січень".
+let lang='en';
+const UM={a:'січень лютий березень квітень травень червень липень серпень вересень жовтень листопад грудень',g:'січня лютого березня квітня травня червня липня серпня вересня жовтня листопада грудня',l:'січні лютому березні квітні травні червні липні серпні вересні жовтні листопаді грудні'};
+const mo=(p,c)=>{const i=+p.slice(5)-1;if(lang!=='uk')return MN[i];const m=UM[c||'a'].split(' ')[i];return c?m:m[0].toUpperCase()+m.slice(1)};
+const mName=(p,c)=>mo(p,c)+' '+p.slice(0,4);
+const mShort=p=>mo(p).slice(0,3);
 const pad=n=>String(n).padStart(2,'0');
 const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const day=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
@@ -97,11 +101,11 @@ function parseQuick(text,today){
   const back=n=>{const d=day(today);d.setDate(d.getDate()-n);return iso(d)};
   return text.split(/[\n;]+|,\s+/).map(x=>x.trim()).filter(Boolean).map(x=>{
     let d=today,e=false,mo='';
-    x=x.replace(/(^|\s)(today|heute)(?=\s|$)/i,' ').replace(/(^|\s)(yesterday|gestern)(?=\s|$)/i,()=>{d=back(1);e=true;return' '});
+    x=x.replace(/(^|\s)(today|heute|сьогодні)(?=\s|$)/i,' ').replace(/(^|\s)(yesterday|gestern|вчора)(?=\s|$)/i,()=>{d=back(1);e=true;return' '});
     x=x.replace(/(^|\s)(\d{1,2})\.(\d{1,2})\.(\d{4})?(?=\s|$)/,(m,_,a,b,y)=>{if(+b<1||+b>12||+a<1||+a>31)return m;const at=y=>`${y}-${pad(+b)}-${pad(+a)}`,Y=+today.slice(0,4),t=y?at(y):[Y-1,Y,Y+1].map(at).sort((m,n)=>Math.abs(days(today,m))-Math.abs(days(today,n)))[0];d=t;e=true;return' '}).trim();
     // "in march" anywhere, or a month name as the last word, plans for that month.
-    const M='(jan(?:uary|uar)|feb(?:ruary|ruar)|march|märz|april|may|mai|june|juni|july|juli|august|september|o[ck]tober|november|de[cz]ember)(?:\\s+(20\\d\\d))?';
-    x=x.replace(new RegExp('\\s+(?:in|im)\\s+'+M+'(?=\\s|$)|\\s+'+M+'$','i'),(_,a,b,f,g)=>{const i=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].indexOf((a||f).toLowerCase().slice(0,3).replace('mär','mar').replace('mai','may').replace('okt','oct').replace('dez','dec'))+1,Y=+today.slice(0,4);mo=`${b||g||(i<+today.slice(5,7)?Y+1:Y)}-${pad(i)}`;return''});
+    const M='(jan(?:uary|uar)|feb(?:ruary|ruar)|march|märz|april|may|mai|june|juni|july|juli|august|september|o[ck]tober|november|de[cz]ember|лют(?:ий|ого|ому)|листопад[аі]?|(?:січ|берез|квіт|трав|черв|лип|серп|верес|жовт|груд)(?:ень|ня|ні))(?:\\s+(20\\d\\d))?';
+    x=x.replace(new RegExp('\\s+(?:in|im|у|в|на)\\s+'+M+'(?=\\s|$)|\\s+'+M+'$','i'),(_,a,b,f,g)=>{const w=(a||f).toLowerCase(),u=UM.a.split(' ').findIndex(x=>x.slice(0,3)===w.slice(0,3)),i=u>-1?u+1:['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].indexOf(w.slice(0,3).replace('mär','mar').replace('mai','may').replace('okt','oct').replace('dez','dec'))+1,Y=+today.slice(0,4);mo=`${b||g||(i<+today.slice(5,7)?Y+1:Y)}-${pad(i)}`;return''});
     const N='([+-]?\\s?€?\\d[\\d.,]*)\\s?€?';
     let m=x.match(new RegExp('^(.+?)\\s+'+N+'$')),n,v;
     if(m){n=m[1];v=m[2]}else if(m=x.match(new RegExp('^'+N+'\\s+(\\D.*)$'))){v=m[1];n=m[2]}else return{n:x,a:null,d,e,m:mo};

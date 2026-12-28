@@ -6,7 +6,7 @@ const Store=(()=>{
   let idb,meta={},cloud=null,state='off',timer,running=null,again=false,bc;
 
   const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
-  const tx=(names,mode,f)=>new Promise((ok,no)=>{const t=idb.transaction(names,mode);f(t);t.oncomplete=()=>ok();t.onabort=t.onerror=()=>no(t.error||Error('The device storage is full or blocked.'))});
+  const tx=(names,mode,f)=>new Promise((ok,no)=>{const t=idb.transaction(names,mode);f(t);t.oncomplete=()=>ok();t.onabort=t.onerror=()=>no(t.error||Error($t('The device storage is full or blocked.')))});
   const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
 
   /* ---- database with the same small interface the Claude version uses ---- */
@@ -42,8 +42,8 @@ const Store=(()=>{
   const soon=()=>{if(meta.uid){clearTimeout(timer);timer=setTimeout(sync,800)}};
   let loading;
   // Loads Google's part once. A failed load is tried again next time.
-  const load=()=>loading||=new Promise((ok,no)=>{const s=document.createElement('script');s.src='cloud.js';s.onload=()=>{try{ok(cloud=Cloud.connect(CONF))}catch(e){no(e)}};s.onerror=()=>no(Error('Google sign-in could not be loaded.'));document.head.append(s)}).catch(e=>{loading=null;throw e});
-  const say=e=>({'auth/network-request-failed':'You are offline. Try again later.','auth/configuration-not-found':'Google sign-in is not switched on in Firebase yet.','auth/operation-not-allowed':'Google sign-in is not switched on in Firebase yet.','not-found':'The Firestore database does not exist yet.','auth/admin-restricted-operation':'New accounts are switched off for this app.','permission-denied':'Firebase refused access. Check the Firestore rules.','resource-exhausted':'The free daily limit is used up. Syncs again tomorrow.',unavailable:'Sync is not reachable.'})[e.code]||(e.code?'Sync failed ('+e.code+').':e.message);
+  const load=()=>loading||=new Promise((ok,no)=>{const s=document.createElement('script');s.src='cloud.js';s.onload=()=>{try{ok(cloud=Cloud.connect(CONF))}catch(e){no(e)}};s.onerror=()=>no(Error($t('Google sign-in could not be loaded.')));document.head.append(s)}).catch(e=>{loading=null;throw e});
+  const say=e=>({'auth/network-request-failed':$t('You are offline. Try again later.'),'auth/configuration-not-found':$t('Google sign-in is not switched on in Firebase yet.'),'auth/operation-not-allowed':$t('Google sign-in is not switched on in Firebase yet.'),'not-found':$t('The Firestore database does not exist yet.'),'auth/admin-restricted-operation':$t('New accounts are switched off for this app.'),'permission-denied':$t('Firebase refused access. Check the Firestore rules.'),'resource-exhausted':$t('The free daily limit is used up. Syncs again tomorrow.'),unavailable:$t('Sync is not reachable.')})[e.code]||(e.code?$t('Sync failed ({0}).',e.code):e.message);
   const mark=async list=>{await tx(['docs'],'readwrite',t=>{for(const[p,d]of list)if(docs.get(p)===d){d.dirty=0;t.objectStore('docs').put(d,p)}})};
   async function round(){
     for(let tries=0;;){
@@ -63,7 +63,7 @@ const Store=(()=>{
       if(![...docs.values()].some(d=>d.dirty))return;
     }
   }
-  async function begin(){await load();const u=await cloud.user();if(u?.uid!==meta.uid)throw Object.assign(Error('Sign in again to sync.'),{out:true});await round()}
+  async function begin(){await load();const u=await cloud.user();if(u?.uid!==meta.uid)throw Object.assign(Error($t('Sign in again to sync.')),{out:true});await round()}
   function sync(){
     if(!meta.uid)return Promise.resolve();if(running){again=true;return running}
     set('busy');
@@ -71,7 +71,7 @@ const Store=(()=>{
   }
   // Signing in leaves for Google's page and comes back to this address with a token after the #. No pop-up, so nothing can block it.
   async function signIn(){
-    if(navigator.onLine===false)throw Error('You are offline. Try again later.');
+    if(navigator.onLine===false)throw Error($t('You are offline. Try again later.'));
     const nonce=newId()+newId(),state=newId();localStorage.setItem('budgetto-signin',JSON.stringify({nonce,state,at:Date.now()}));
     location.assign('https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({client_id:CONF.googleClientId,redirect_uri:location.origin+location.pathname,response_type:'id_token',scope:'openid email',nonce:await sha(nonce),state,...(meta.email?{login_hint:meta.email}:{prompt:'select_account'})}));
   }
@@ -80,18 +80,18 @@ const Store=(()=>{
   async function finish(hash){
     const q=new URLSearchParams(hash.slice(1)),t=q.get('id_token'),was=JSON.parse(localStorage.getItem('budgetto-signin')||'null');localStorage.removeItem('budgetto-signin');
     if(q.get('error')==='access_denied')return false;
-    if(!t||!was||q.get('state')!==was.state||Date.now()-was.at>9e5)throw Error('Sign-in was not finished. Try again.');
-    if(JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).nonce!==await sha(was.nonce))throw Error('Sign-in was not finished. Try again.');
+    if(!t||!was||q.get('state')!==was.state||Date.now()-was.at>9e5)throw Error($t('Sign-in was not finished. Try again.'));
+    if(JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).nonce!==await sha(was.nonce))throw Error($t('Sign-in was not finished. Try again.'));
     let u;try{await load();u=await cloud.signIn(t,was.nonce)}catch(e){throw Error(say(e))}
-    if(meta.uid){if(u.uid!==meta.uid){await cloud.signOut();throw Error(`This device holds the budget of ${meta.email}. Use that account.`)}await sync();return true}
+    if(meta.uid){if(u.uid!==meta.uid){await cloud.signOut();throw Error($t('This device holds the budget of {0}. Use that account.',meta.email))}await sync();return true}
     meta={uid:u.uid,email:u.email};for(const d of docs.values())d.dirty=1;
     try{set('busy');await round();set('idle')}catch(e){meta={};await saveMeta();await cloud.signOut();set('off');throw Error(say(e))}
     bc?.postMessage('reload');return true;
   }
   // Leaves nothing on this device. Refuses while something here is not in the account yet.
   async function leave(){
-    await sync();if(state!=='idle'||[...docs.values()].some(d=>d.dirty))throw Error('Not everything is synced yet, so nothing was removed.');
+    await sync();if(state!=='idle'||[...docs.values()].some(d=>d.dirty))throw Error($t('Not everything is synced yet, so nothing was removed.'));
     meta={};await tx(['docs','meta'],'readwrite',t=>{t.objectStore('docs').clear();t.objectStore('meta').clear()});await cloud.signOut();bc?.postMessage('reload');location.reload();
   }
-  return{canSync:!!CONF,open,sync,signIn,finish,leave,on:f=>listeners.add(f),get email(){return meta.uid?meta.email||'Google account':''},get state(){return state}};
+  return{canSync:!!CONF,open,sync,signIn,finish,leave,on:f=>listeners.add(f),get email(){return meta.uid?meta.email||$t('Google account'):''},get state(){return state}};
 })();

@@ -88,7 +88,7 @@ button.row b,.row em{transition:color .15s}button.row:hover b{color:var(--acc)}
 
 /* Settings and import */
 #set{display:grid;gap:16px;padding-top:8px}
-#themes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#ver{text-align:center}#themes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .th{display:grid;gap:12px;padding:12px;border-radius:var(--r2);background:var(--bg);color:var(--ink);border:1px solid var(--line);font-size:var(--t1);position:relative}
 .th i{display:block;height:40px;border-radius:var(--r1);background:var(--hero)}.th u{display:flex;gap:4px;text-decoration:none}.th u s{width:12px;height:12px;border-radius:4px;background:var(--c)}
 .th[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc),0 0 18px color-mix(in oklab,var(--acc) 30%,transparent);font-weight:600}

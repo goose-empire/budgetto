@@ -17,5 +17,8 @@ const files=list(dist).map(f=>path.relative(dist,f).split(path.sep).join('/')).f
 const h=crypto.createHash('sha256');for(const f of files)h.update(f).update(fs.readFileSync(path.join(dist,f)));
 const sw=path.join(dist,'sw.js'),src=fs.readFileSync(sw,'utf8');h.update(src);
 const version=h.digest('hex').slice(0,12);
+// Shown at the bottom of Settings: version, date of the last change, build.
+let date;try{date=require('child_process').execFileSync('git',['log','-1','--format=%cs'],{cwd:root,encoding:'utf8'}).trim()}catch{date=new Date().toISOString().slice(0,10)}
+fs.writeFileSync(page,fs.readFileSync(page,'utf8').replace(mark,`${mark}\n<meta name="budgetto-build" content="${require('../package.json').version} ${date} ${version.slice(0,7)}">`));
 fs.writeFileSync(sw,src.replace('__VERSION__',version).replace('__FILES__',JSON.stringify(['./',...files.filter(f=>f!=='index.html')])));
 console.log(`dist ready, version ${version}, ${files.length} files, sync ${fb?fb.projectId:'off'}`);
