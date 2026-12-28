@@ -573,7 +573,19 @@ const TABS=['list','budget','year','settings'];
 function draw(){drawBar();({list:drawList,budget:drawBudget,year:drawYear,settings:drawSettings})[ui.tab]()}
 // Replays the short entrance of a view; dx says from which side a month comes.
 function enter(dx=0){const v=$('v-'+ui.tab);for(const x of document.querySelectorAll('.enter'))x.classList.remove('enter');v.style.setProperty('--dx',dx+'px');v.style.setProperty('--dy',dx?'0px':'8px');void v.offsetWidth;v.classList.add('enter');clearTimeout(enter.t);enter.t=setTimeout(()=>v.classList.remove('enter'),900)}
-function go(t){ui.tab=t;$('v-list').style.minHeight='';for(const v of TABS)$('v-'+v).hidden=v!==t;for(const b of $('nav').children)b.dataset.tab===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');draw();enter();scrollTo(0,0)}
+// Chrome can bend the picture behind the glass; other browsers only blur it. The map says how far each point is shifted: most at the rim, not at all in the middle.
+if(navigator.userAgentData?.brands.some(b=>b.brand==='Chromium')){
+  const nav=$('nav');let was='';
+  new ResizeObserver(()=>{
+    const w=nav.offsetWidth,h=nav.offsetHeight,k=w+'x'+h;if(k===was||!w||getComputedStyle(nav).position!=='fixed')return;was=k;
+    const map=`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><defs><linearGradient id="x"><stop stop-color="#f00"/><stop offset="1" stop-color="#000"/></linearGradient><linearGradient id="y" x2="0" y2="1"><stop stop-color="#00f"/><stop offset="1" stop-color="#000"/></linearGradient><filter id="s"><feGaussianBlur stdDeviation="7"/></filter></defs><rect width="100%" height="100%" fill="#000"/><rect width="100%" height="100%" rx="${h/2}" fill="url(#x)"/><rect width="100%" height="100%" rx="${h/2}" fill="url(#y)" style="mix-blend-mode:screen"/><rect x="9" y="9" width="${w-18}" height="${h-18}" rx="${h/2-9}" fill="#800080" filter="url(#s)"/></svg>`;
+    let f=$('lensbox');if(!f){f=document.createElement('div');f.id='lensbox';f.setAttribute('aria-hidden','true');f.style.cssText='position:absolute;width:0;height:0;overflow:hidden';document.body.append(f)}
+    f.innerHTML=`<svg width="0" height="0"><filter id="lens" x="0" y="0" width="${w}" height="${h}" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feImage href="data:image/svg+xml,${encodeURIComponent(map)}" x="0" y="0" width="${w}" height="${h}" result="m"/><feDisplacementMap in="SourceGraphic" in2="m" scale="46" xChannelSelector="R" yChannelSelector="B"/></filter></svg>`;
+    document.documentElement.classList.add('lens');
+  }).observe(nav);
+}
+function flow(){if(!calm.matches&&$('drop').offsetWidth)$('drop').animate([{scale:'1 1'},{scale:'1.22 .84',offset:.35},{scale:'.94 1.06',offset:.7},{scale:'1 1'}],{duration:520,easing:'ease-out'})}
+function go(t){if(t!==ui.tab)flow();ui.tab=t;$('v-list').style.minHeight='';for(const v of TABS)$('v-'+v).hidden=v!==t;for(const b of $('nav').children)b.dataset.tab===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');draw();enter();scrollTo(0,0)}
 function focusQuick(){ui.search=false;if(ui.tab!=='list'||ui.p!==last()){if(!isFut(ui.p))ui.p=last();go('list')}else drawList();scrollTo(0,0);$('qi').focus()}
 document.addEventListener('click',e=>{
   const b=e.target.closest('button,[data-go]');if(!b)return;const D=b.dataset,a=D.act;
