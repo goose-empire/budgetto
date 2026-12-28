@@ -1,0 +1,13 @@
+{
+  "name": "budgetto",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build.js",
+    "dev": "node scripts/build.js && node scripts/dev.js",
+    "test": "node --test tests/core.test.js tests/server.test.js",
+    "test:browser": "node scripts/build.js && node tests/browser.js",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": { "playwright": "^1.56.0", "wrangler": "^4.148.0" }
+}

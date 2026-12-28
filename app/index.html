@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>budgetto</title>
+<meta name="claude:search" content="A personal expense tracker whose months run from one salary to the next. Type a shop and an amount in one line to add an expense, split it into monthly instalments, group spending into trips that can be closed, check limits per category, compare months, and import a bank CSV or screenshot. Dark graphite and ice blue, set in a monospaced typeface. Also known as a budget app, spending tracker or money diary.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10141a">
+<link rel="stylesheet" href="fonts.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<claude-header id="top">
+  <b class="brand"><svg viewBox="136 64 280 392" aria-hidden="true"><g fill="none" style="stroke-width:60"><path stroke="var(--acc)" stroke-linecap="round" d="M172 100V316"/><path stroke="var(--acc)" d="M373.7 351.6A104 104 0 1 1 276.0 212.0"/><path stroke="var(--plan)" d="M292.3 213.3A104 104 0 0 1 378.1 335.8"/></g></svg>budgetto</b>
+  <nav id="nav" aria-label="Views">
+    <button data-tab="list" aria-current="page"><svg viewBox="0 0 24 24"><path d="M18.500 6.500a7.500 7.500 0 1 0 0 11M3 10h10M3 14h10"/></svg>Expenses</button>
+    <button data-tab="budget"><svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 0 8 8h-8zM16 3.500A8 8 0 0 1 20.500 8H16z"/></svg>Budget</button>
+    <button data-tab="year"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>Year</button>
+    <button data-tab="settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9M16 4.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM8 14.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5z"/></svg>Settings</button>
+  </nav>
+</claude-header>
+<p id="status" role="status">Loading your budget…</p>
+
+<main id="app" hidden>
+<div id="mbar">
+  <button class="ic" data-step="-1" aria-label="Previous month"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <button id="mname" data-act="dates" aria-label="Month and its dates"></button>
+  <button class="ic" data-step="1" aria-label="Next month"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  <button class="ic" id="sbtn" data-act="search" aria-label="Search all expenses"><svg viewBox="0 0 24 24"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5"/></svg></button>
+</div>
+
+<section id="v-list">
+  <div class="side">
+    <div id="due"></div>
+    <button class="sum" data-tab="budget" id="sum"></button>
+    <form id="qa" class="card" autocomplete="off">
+      <label for="qi">Add an expense</label>
+      <div class="qrow"><input id="qi" placeholder="kaufland 23,40" enterkeyhint="done" autocapitalize="off" spellcheck="false"><button class="btn" id="qgo" disabled>Add</button></div>
+      <div id="qfreq" class="strip"></div>
+      <div id="qprev"></div>
+    </form>
+  </div>
+  <div class="mainc">
+    <div id="sbox" hidden><input id="q" type="search" placeholder="Search every month" aria-label="Search every month"></div>
+    <div id="list"></div>
+  </div>
+</section>
+
+<section id="v-budget" hidden>
+  <div id="bhero" class="card hero"></div>
+  <div id="next" class="card"></div>
+  <div id="cats"></div>
+  <div class="duo"><div id="fixed" class="card"></div><div id="inst" class="card"></div><div id="debt" class="card"></div></div>
+</section>
+
+<section id="v-year" hidden>
+  <div class="card hero"><h1 id="yhead"></h1><p id="ysub" class="mut"></p><div id="ychart"></div></div>
+  <div id="ystats"></div>
+  <div class="card"><h2>Months side by side</h2><p class="mut">Brighter means more spent</p><div class="scroll" id="ytable"></div></div>
+</section>
+
+<section id="v-settings" hidden>
+  <div id="set">
+    <div class="card"><h2>Theme</h2><div id="themes"></div></div>
+    <div class="duo">
+      <div class="card"><div class="hd"><h2>Imports</h2><button class="link" data-act="sample">See an example</button></div>
+        <p class="mut" id="cover"></p>
+        <label class="row drop" id="shotbox"><input type="file" id="shot" accept="image/*" multiple><i class="ci" style="--h:var(--acc)"><svg viewBox="0 0 24 24"><path d="M7 3h10v18H7zM11 18h2M10 7h4M10 10h4"/></svg></i><span><b>Screenshots</b><small>N26 transaction list. Claude reads it.</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></label>
+        <label class="row drop" id="drop"><input type="file" id="file" accept=".csv,text/csv"><i class="ci" style="--h:var(--acc)"><svg viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6zM14 3v5h5M9 13h7M9 17h7"/></svg></i><span><b>CSV file</b><small>N26 website: your account, Downloads, Account Activity.</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></label>
+      </div>
+      <div class="card"><h2>Salary and spending</h2><div id="srows"></div></div>
+      <div class="card" id="device" hidden><h2>This device</h2><div id="devrows"></div></div>
+      <div class="card"><h2>Your data</h2><button class="row" data-act="export"><i class="ci" style="--h:var(--acc)"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M4 20h16"/></svg></i><span><b>Export as CSV</b><small>Every month, for Google Sheets or Excel</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><button class="row" data-act="backup"><i class="ci" style="--h:var(--acc)"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"/></svg></i><span><b>Save a backup</b><small>Everything in one file</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><label class="row drop"><input type="file" id="restore" accept=".json,application/json"><i class="ci" style="--h:var(--acc)"><svg viewBox="0 0 24 24"><path d="M12 20V9M7 13l5-5 5 5M4 4h16"/></svg></i><span><b>Load a backup</b><small>Adds to what is here</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></label></div>
+    </div>
+  </div>
+  <div id="review"></div>
+</section>
+</main>
+
+<button id="plus" data-act="plus" aria-label="Add an expense" hidden><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+<dialog id="dlg" aria-labelledby="dt"><form id="f" novalidate></form></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="core.js"></script>
+<script src="store.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

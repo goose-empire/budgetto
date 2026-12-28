@@ -1,0 +1,22 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "budgetto",
+  "main": "worker/index.mjs",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "routes": [
+    { "pattern": "tiroshko.com/budgetto", "zone_name": "tiroshko.com" },
+    { "pattern": "tiroshko.com/budgetto/*", "zone_name": "tiroshko.com" }
+  ],
+  "build": { "command": "node scripts/build.js" },
+  "assets": {
+    "directory": "./dist",
+    "base_path": "/budgetto",
+    "binding": "ASSETS",
+    "run_worker_first": ["/budgetto/api/*"]
+  },
+  "durable_objects": { "bindings": [{ "name": "SPACES", "class_name": "Space" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Space"] }],
+  // How many separate budgets this server accepts. One is yours.
+  "vars": { "MAX_SPACES": "1" }
+}

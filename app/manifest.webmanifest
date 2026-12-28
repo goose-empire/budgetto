@@ -1,0 +1,24 @@
+{
+  "id": "/budgetto/",
+  "name": "budgetto",
+  "short_name": "budgetto",
+  "description": "A budget that runs from salary to salary.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#10141a",
+  "theme_color": "#10141a",
+  "categories": ["finance", "productivity"],
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml"},
+    {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+    {"src": "icons/mono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "monochrome"}
+  ],
+  "shortcuts": [
+    {"name": "Add an expense", "short_name": "Add", "url": "./?add", "icons": [{"src": "icons/icon-192.png", "sizes": "192x192"}]},
+    {"name": "Budget", "url": "./?tab=budget", "icons": [{"src": "icons/icon-192.png", "sizes": "192x192"}]}
+  ]
+}
