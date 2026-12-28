@@ -88,8 +88,13 @@ function drawList(){
   drawFreq();drawQuick();drawRows();
 }
 const catText=c=>ICON[c]?`<i class="ct" ${tint(c)}>${esc(c)}</i>`:esc(c||'');
-const rowHTML=(r,m)=>{const x=instOf(r),fx=r.v&&/-fx-(.+)$/.exec(r.id),tag=r.v&&!fx?'div':'button';return`<${tag} class="row ${ui.fresh?.has(r.id)?'new':''}" ${fx?`data-fixed="${esc(fx[1])}"`:r.v?'':`data-edit="${esc(r.id)}"`}>${ico(r.c)}<span><b>${esc(r.n)}</b><small>${[m&&esc(mShort(r.p)+' '+r.p.slice(0,4)),catText(r.c),x&&`part ${x.i} of ${x.of}`,m&&r.t&&esc(r.t),!m&&r.d&&isFut(r.p)&&dLab(r.d),esc(noteOf(r)||'')].filter(Boolean).join(' · ')}</small></span><em class="${r.a>0?'pos':''}">${eur(r.a,1)}</em></${tag}>`};
+const rowHTML=(r,m)=>{const x=instOf(r),fx=r.v&&/-fx-(.+)$/.exec(r.id),tag=r.v&&!fx?'div':'button';return`<${tag} class="row ${ui.fresh?.has(r.id)?'new':''}" ${fx?`data-fixed="${esc(fx[1])}"`:r.v?'':`data-edit="${esc(r.id)}"`}>${ico(r.c)}<span><b>${esc(r.n)}</b><small>${[m&&esc(mShort(r.p)+' '+r.p.slice(0,4)),catText(r.c),x&&`part ${x.i} of ${x.of}`,m&&r.t&&esc(r.t),!m&&(r.lt||r.s==='fixed'&&r.a<0?dueText(r):r.d&&isFut(r.p)&&dLab(r.d)),esc(noteOf(r)||'')].filter(Boolean).join(' · ')}</small></span><em class="${r.a>0?'pos':''}">${eur(r.a,1)}</em></${tag}>`};
 const chap=(k,icon,title,sub,rs,body)=>`<section class="chap"><button class="ch" data-chap="${esc(k)}" aria-expanded="${!!ui.open[k]}">${ico(icon)}<span><h2>${esc(title)}</h2><small>${sub}</small></span><em>${eur(sum(rs),1)}</em>${chev}</button>${ui.open[k]?`<div class="cb">${body()}</div>`:''}</section>`;
+// When a fixed cost or a pay-later is charged. Fixed costs take their day from the Budget tab.
+const fixOf=r=>{const m=/-fx-(.+)$/.exec(r.id);return raw.fixed.find(f=>m?f.id===m[1]:norm(f.n)===norm(r.n))};
+const dueOf=r=>r.d||(r.s==='fixed'&&r.a<0?(f=>f?.day?dayIn(r.p,f.day,S.starts):null)(fixOf(r)):null);
+const dueText=r=>{const d=dueOf(r);if(!d)return'';const w=dLab(d).replace(' ','\u00a0');return r.p===last()&&!r.v&&d<today()&&!charged(r)?`<span class="late">due\u00a0${w}</span>`:(r.lt?'once,\u00a0':'')+w};
+const ord=n=>n+(n>3&&n<21?'th':['th','st','nd','rd'][n%10]||'th');
 // Checked by hand, or found in a bank import.
 const charged=r=>!!(r.ok??r.b);
 function drawRows(){
@@ -112,7 +117,7 @@ function drawRows(){
     h+=chap(k,'trip',t.n,`Open trip, ${eur(-sum(t.rows))} in total`,v,()=>(v.map(r=>rowHTML(r)).join('')||'<p class="empty">Nothing yet</p>')+`<button class="btn sec wide" data-closetrip="${esc(t.n)}">Close trip</button>`)}
   // Fixed costs and instalments get a check once they are charged: in the running month, and in older ones where checks were used.
   const ticks=(k,icon,title,rs,sub)=>{
-    if(!rs.length)return;const due=rs.filter(r=>r.a<0&&!r.v),chk=!ft&&due.length>0&&(ui.p===last()||due.some(r=>r.ok)),n=due.filter(charged).length,since=ui.tick?Date.now()-ui.tick.at:1e4;
+    if(!rs.length)return;const at=r=>r.a>0?'':dueOf(r)||'9';rs=[...rs].sort((a,b)=>at(a)<at(b)?-1:at(a)>at(b)?1:0);const due=rs.filter(r=>r.a<0&&!r.v),chk=!ft&&due.length>0&&(ui.p===last()||due.some(r=>r.ok)),n=due.filter(charged).length,since=ui.tick?Date.now()-ui.tick.at:1e4;
     const tick=r=>`<div class="prow ${charged(r)?'done':''}">${rowHTML(r)}<button class="tick ${ui.tick?.id===r.id&&since<900?'pop':''}" style="--t:${-since}ms" data-tick="${esc(r.id)}" aria-pressed="${charged(r)}" aria-label="${esc(r.n)} charged"><i>${svg('M6 12.5l4 4 8-9')}</i></button></div>`;
     h+=chap(k,icon,title,chk?n===due.length?`<span class="allok ${since<1200&&due.some(r=>r.id===ui.tick.id)?'pop':''}" style="--t:${-since}ms">All charged</span>`:`${n} of ${due.length} charged`:sub,rs,()=>rs.map(r=>chk&&due.includes(r)?tick(r):rowHTML(r)).join(''));
   };
@@ -131,7 +136,8 @@ function drawFreq(){
 const dayName=k=>{const n=days(today(),k);return n===0?'Today':n===-1?'Yesterday':n===1?'Tomorrow':day(k).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})};
 const quickRows=()=>parseQuick($('qi').value,today());
 // Where a quick entry goes: a day, or a whole month when only the month is known.
-const place=r=>{const Q=ui.quick,m=Q.d?'':Q.m||(r.m?(r.m<last()?last():r.m):!r.e&&isFut(ui.p)?ui.p:'');return m?{p:m,pl:true,d:null}:{p:per(Q.d||r.d),d:Q.d||r.d}};
+const inDays=n=>{const d=day(today());d.setDate(d.getDate()+n);return iso(d)};
+const place=r=>{const Q=ui.quick;if(Q.lt){const d=Q.d||inDays(30);return{p:per(d),d,lt:true,s:'inst'}}const m=Q.d?'':Q.m||(r.m?(r.m<last()?last():r.m):!r.e&&isFut(ui.p)?ui.p:'');return m?{p:m,pl:true,d:null}:{p:per(Q.d||r.d),d:Q.d||r.d}};
 const placeName=x=>x.pl?mName(x.p):dayName(x.d);
 const actTrip=()=>S.trips.find(t=>t.open);
 function drawQuick(){
@@ -143,7 +149,7 @@ function drawQuick(){
   const pv=rs.map(r=>`<div class="row">${ico(cat(r))}<span><b>${esc(r.n)}</b><small>${catText(cat(r))}${one?'':' · '+placeName(place(r))}</small></span><em class="${r.a>0?'pos':''}">${r.a===null?'<span class="mut">amount?</span>':eur(r.a,1)}</em></div>`).join('');
   const old=$('qcats')?.scrollLeft||0;
   $('qprev').innerHTML=pv+(one?`<div class="strip" id="qcats">${[cat(rs[0]),...CATS.filter(c=>c!==cat(rs[0]))].map(c=>`<button type="button" class="chip tint" ${tint(c)} data-qc="${esc(c)}" aria-pressed="${c===cat(rs[0])}">${svg(ICON[c][1])}${esc(c)}</button>`).join('')}</div>`:'')
-  +`<div class="strip"><div class="dstep"><button type="button" data-qd="-1" aria-label="One ${at[0].pl?'month':'day'} earlier">−</button><span aria-live="polite">${new Set(at.map(placeName)).size>1?'Mixed days':placeName(at[0])}</span><button type="button" data-qd="1" aria-label="One ${at[0].pl?'month':'day'} later">+</button></div><button type="button" class="chip" data-act="qlater" aria-pressed="${!!at[0].pl}">Later</button>${tr?`<button type="button" class="chip" data-act="qtrip" aria-pressed="${Q.trip!==false}">${svg(ICON.trip[1])}${esc(tr.n)}</button>`:''}${one?'<button type="button" class="chip" data-act="qmore">More</button>':''}</div>`;
+  +`<div class="strip"><div class="dstep"><button type="button" data-qd="-1" aria-label="One ${at[0].pl?'month':'day'} earlier">−</button><span aria-live="polite">${new Set(at.map(placeName)).size>1?'Mixed days':placeName(at[0])}</span><button type="button" data-qd="1" aria-label="One ${at[0].pl?'month':'day'} later">+</button></div><button type="button" class="chip" data-act="qlater" aria-pressed="${!!at[0].pl}">Later</button><button type="button" class="chip" data-act="qlt" aria-pressed="${!!Q.lt}">+30 days</button>${tr?`<button type="button" class="chip" data-act="qtrip" aria-pressed="${Q.trip!==false}">${svg(ICON.trip[1])}${esc(tr.n)}</button>`:''}${one?'<button type="button" class="chip" data-act="qmore">More</button>':''}</div>`;
   if(!Q.jump&&$('qcats'))$('qcats').scrollLeft=old;Q.jump=0;
 }
 const quickDoc=(r,one)=>({n:r.n[0].toUpperCase()+r.n.slice(1),a:r.a,c:one&&ui.quick.c||S.guess(r.n).c,s:'daily',t:!place(r).pl&&actTrip()&&ui.quick.trip!==false?actTrip().n:'',k:'',...place(r)});
@@ -177,12 +183,11 @@ async function quickSave(){
   const rs=quickRows();if(!rs.length||rs.some(r=>r.a===null))return;
   const now=Date.now(),w=rs.map((r,i)=>{const v=quickDoc(r,rs.length===1);return[newId(),{...v,ts:now+i}]});
   const was={p:ui.p,left:totals(ui.p).left};
-  const undo=await commit(w);$('qi').value='';$('qi').inputMode='text';ui.quick={trip:ui.quick.trip};see(w[w.length-1][1].p);ui.open.daily=ui.open.plan=true;draw();celebrate(w.map(x=>x[1]),was);
-  toast(w.length>1?`${w.length} added, ${eur(sum(w,x=>x[1].a),1)}`:`${w[0][1].n} ${eur(w[0][1].a,1)} ${w[0][1].pl||w[0][1].d>today()?'planned for '+placeName(w[0][1]):'added to '+w[0][1].c}`,undo);
+  const undo=await commit(w);$('qi').value='';$('qi').inputMode='text';ui.quick={trip:ui.quick.trip};see(w[w.length-1][1].p);ui.open.daily=ui.open.plan=true;if(w.some(x=>x[1].lt))ui.open.inst=true;draw();celebrate(w.map(x=>x[1]),was);
+  toast(w.length>1?`${w.length} added, ${eur(sum(w,x=>x[1].a),1)}`:`${w[0][1].n} ${eur(w[0][1].a,1)} ${w[0][1].lt?'charged '+dLab(w[0][1].d):w[0][1].pl||w[0][1].d>today()?'planned for '+placeName(w[0][1]):'added to '+w[0][1].c}`,undo);
 }
 
 /* ---------- budget ---------- */
-const running=()=>S.by[last()].filter(r=>instOf(r));
 function drawBudget(){
   const p=ui.p,rs=S.by[p],T=totals(p),ft=isFut(p),ms=months(),i=ms.indexOf(p),carry=sum(ms.slice(0,i),q=>sum(S.by[q])),pn=r=>r.pl||ft&&!r.v&&r.s==='daily',o=f=>-sum(rs.filter(r=>r.a<0&&f(r)));
   const seg=[['Fixed costs',o(r=>r.s==='fixed'),'var(--ink)'],['Instalments',o(r=>r.s==='inst'),'var(--s2,var(--acc))'],['Daily and trips',o(r=>r.s!=='fixed'&&r.s!=='inst'&&!pn(r)),'var(--mid)']];if(o(pn))seg.push(['Planned',o(pn),'var(--plan)']);if(T.left>0)seg.push([ft?'Left to spend':'Left',T.left,ft?'var(--good)':'#ffffff26']);
@@ -192,11 +197,13 @@ function drawBudget(){
   $('cats').hidden=ft;$('cats').innerHTML=ft?'':CATS.filter(c=>c!=='Work').map(c=>({c,s:-net(p,c),l:limit(c)})).sort((a,b)=>b.s-a.s).map(x=>{const ov=x.l>0&&x.s>x.l,t=Math.max(x.s,x.l,1);return`<button class="cat" data-cat="${esc(x.c)}">${ico(x.c)}<b>${esc(x.c)}</b><b class="${x.s<0?'pos':''}">${x.s<0?eur(-x.s,1):eur(x.s)}</b><div class="meter"><i style="width:${Math.max(0,Math.min(x.s,x.l||x.s))/t*100}%"></i>${ov?`<i class="ov" style="width:${(x.s-x.l)/t*100}%"></i>`:''}</div><small class="${ov?'over':''}">${x.s<0?'More in than out':!x.l?'No limit':ov?`${eur(x.s-x.l)} over ${e0(x.l)}`:`${eur(x.l-x.s)} left of ${e0(x.l)}`}</small></button>`}).join('');
   const fx=raw.fixed.map(f=>({...f,st:f.to&&f.to<p?2:f.from&&f.from>p?1:0})).sort((x,y)=>x.st-y.st||x.a-y.a);
   const span=f=>f.st===2?'Ended '+mName(f.to):f.st===1?`Starts ${mName(f.from)}${f.to?', until '+mName(f.to):''}`:f.to===p?'Last month':f.to?'Until '+mName(f.to):'No end';
-  $('fixed').innerHTML=`<div class="hd"><h2>Fixed every month</h2><button type="button" class="link" data-act="newfixed">Add</button></div><strong class="fig">${eur(-sum(fx.filter(f=>!f.st)))}</strong>${fx.map(f=>`<button class="row ${f.st?'dim':''}" data-fixed="${esc(f.id)}">${ico(f.c)}<span><b>${esc(f.n)}</b><small class="${!f.st&&f.to===p?'near':''}">${span(f)}</small></span><em>${eur(-f.a)}</em></button>`).join('')}`;
-  const run=running();$('inst').innerHTML=`<div class="hd"><h2>Instalments</h2><button type="button" class="link" data-act="newinst">Add</button></div><strong class="fig">${eur(run.reduce((t,r)=>t-rest(r),0))} <span class="mut">still to come</span></strong>${run.map(r=>{const x=instOf(r);return`<button class="row" data-edit="${esc(r.id)}">${ico(r.c)}<span><b>${esc(r.n)}</b><small>${x.i<x.of?`Part ${x.i} of ${x.of}, until ${mName(shiftM(r.p,x.of-x.i))}`:'Last part this month'}</small><span class="dots">${Array.from({length:Math.min(x.of,24)},(_,j)=>`<i class="${j<x.i?'on':''}"></i>`).join('')}</span></span><em>${eur(-r.a)}</em></button>`}).join('')||'<p class="empty">Nothing running.</p>'}`;
+  $('fixed').innerHTML=`<div class="hd"><h2>Fixed every month</h2><button type="button" class="link" data-act="newfixed">Add</button></div><strong class="fig">${eur(-sum(fx.filter(f=>!f.st)))}</strong>${fx.map(f=>`<button class="row ${f.st?'dim':''}" data-fixed="${esc(f.id)}">${ico(f.c)}<span><b>${esc(f.n)}</b><small class="${!f.st&&f.to===p?'near':''}">${f.day?ord(f.day)+' · ':''}${span(f)}</small></span><em>${eur(-f.a)}</em></button>`).join('')}`;
+  // The parts of the open month. The running month also lists what is charged later.
+  const run=[...rs.filter(r=>r.s==='inst'||instOf(r)),...(p===last()?S.fut.filter(r=>r.lt):[])],old=p<last(),come=run.reduce((t,r)=>t+(r.lt?charged(r)?0:-r.a:-rest(r)),0),name=mName(p);
+  $('inst').innerHTML=`<div class="hd"><h2>Instalments</h2><button type="button" class="link" data-act="newinst">Add</button></div><strong class="fig">${eur(old?-sum(run):come)} <span class="mut">${old?'in '+name:ft?'still to come after '+MN[+p.slice(5)-1]:'still to come'}</span></strong>${run.map(r=>{const x=instOf(r),t=r.v?'div':'button',e=x&&shiftM(r.p,x.of-x.i);return`<${t} class="row" ${r.v?'':`data-edit="${esc(r.id)}"`}>${ico(r.c)}<span><b>${esc(r.n)}</b><small>${r.lt?dueText(r):!x?'':x.i<x.of?`Part ${x.i} of ${x.of}, until ${mName(e)}`:old?`Last part, ${x.of} of ${x.of}`:'Last part this month'}</small>${x?`<span class="dots">${Array.from({length:Math.min(x.of,24)},(_,j)=>`<i class="${j<x.i?'on':''}"></i>`).join('')}</span>`:''}</span><em>${eur(-r.a)}</em></${t}>`}).join('')||`<p class="empty">${old?'None in '+name:'Nothing running'}</p>`}`;
   const d=sum(raw.debt);$('debt').innerHTML=`<div class="hd"><h2>Family debt</h2><button type="button" class="link" data-act="newdebt">Add</button></div><strong class="fig">${d<0?eur(-d)+' owed':d>0?eur(d)+' owed to you':'Settled'}</strong>${[...raw.debt].sort((a,b)=>(b.ts||0)-(a.ts||0)).map(r=>`<button class="row" data-debt="${esc(r.id)}"><span><b>${esc(r.n)}</b><small>${r.d?dLab(r.d):'Starting point'}</small></span><em class="${r.a>0?'pos':''}">${eur(r.a,1)}</em></button>`).join('')}`;
 }
-const rest=r=>{const x=instOf(r);let t=0;for(let i=x.i+1;i<=x.of;i++)t+=x.tot?partOf(x.tot,x.of,i):r.a;return r2(t)};
+const rest=r=>{const x=instOf(r);if(!x)return 0;let t=0;for(let i=x.i+1;i<=x.of;i++)t+=x.tot?partOf(x.tot,x.of,i):r.a;return r2(t)};
 function catSheet(c){
   const p=ui.p,rs=S.by[p].filter(r=>r.c===c).sort((a,b)=>a.a-b.a),i=S.ids.indexOf(p),ps=S.ids.slice(Math.max(0,i-5),i+1),v=ps.map(q=>Math.max(0,-net(q,c))),mx=Math.max(1,...v),l=raw.limits.find(x=>x.id===lid(c));
   open({k:'cat',c},head(c)+`<strong class="fig flat">${eur(Math.max(0,-net(p,c)))} <span class="mut">in ${mName(p)}</span></strong><div class="mini">${ps.map((q,j)=>`<div class="${q===p?'now':''}">${n0.format(v[j])}<i style="height:${v[j]/mx*64}px"></i>${mShort(q)}</div>`).join('')}</div><label class="fl">Monthly limit<span class="eu sm"><input id="fl" inputmode="decimal" value="${l?.v??''}" placeholder="${usual(c)}, your usual"></span></label><div>${rs.map(r=>rowHTML(r)).join('')||'<p class="empty">Nothing in this category yet.</p>'}</div>`+foot('Save limit'));
@@ -349,7 +356,7 @@ async function readShots(fs){
 }
 
 /* ---------- saving ---------- */
-const clean=r=>{const o={};for(const k of['n','a','c','s','t','k','d','p','b','ts','keep','i','of','tot','g','pl','ok'])if(r[k]!==undefined)o[k]=r[k];return o};
+const clean=r=>{const o={};for(const k of['n','a','c','s','t','k','d','p','b','ts','keep','i','of','tot','g','pl','ok','lt'])if(r[k]!==undefined)o[k]=r[k];return o};
 async function put(path,v){
   try{await db.doc(path).set(v)}
   catch(e){if(!['unavailable','resource_exhausted'].includes(e.code))throw e;await new Promise(r=>setTimeout(r,1200+Math.random()*800));await db.doc(path).set(v)}
@@ -373,34 +380,44 @@ const foot=(l,del)=>`<p class="err" id="err" role="alert"></p><div class="act">$
 const chips=c=>`<fieldset class="wrap" id="fc"><legend class="fl">Category</legend>${CATS.map(x=>`<label><input type="radio" name="c" value="${esc(x)}" ${x===c?'checked':''}><span class="chip tint" ${tint(x)}>${svg(ICON[x][1])}${esc(x)}</span></label>`).join('')}</fieldset>`;
 const pick=c=>{const r=[...$('f').querySelectorAll('[name=c]')].find(x=>x.value===c);if(r)r.checked=true};
 const chosen=()=>$('f').querySelector('[name=c]:checked')?.value;
-function open(d,html){ui.dlg=d;$('f').innerHTML=html;if(!$('dlg').open)$('dlg').showModal()}
+function open(d,html){ui.dlg=d;$('f').innerHTML=html;if(!$('dlg').open)$('dlg').showModal();queueMicrotask(()=>{if(ui.dlg===d)d.was=typed()})}
+// What the open form holds, to tell whether closing it would lose something.
+const typed=()=>[...$('f').elements].map(e=>e.type==='radio'||e.type==='checkbox'?e.checked:e.value).join('\n')+(ui.dlg?.of||'');
+const leave=()=>{if(!ui.dlg||ui.dlg.was===undefined||typed()===ui.dlg.was)shut();else if(!$('ask').open)$('ask').showModal()};
 const plain=v=>nf.format(Math.abs(v)).replace(/,/g,'');
 const amount=(v)=>`<label class="fl">Amount<span class="eu"><input id="fa" class="amt" inputmode="decimal" autocomplete="off" placeholder="0.00" value="${v?plain(v):''}"></span></label>`;
 const tripPick=t=>{const op=S.trips.filter(x=>x.open),cl=S.trips.filter(x=>!x.open),o=x=>`<option ${t&&tid(x.n)===tid(t)?'selected':''}>${esc(x.n)}</option>`;return`<label class="fl">Trip<select id="ft"><option value="">None</option>${op.map(o).join('')}<option value="+">New trip…</option>${cl.length?`<optgroup label="Closed">${cl.map(o).join('')}</optgroup>`:''}</select></label><label class="fl" id="ftnl" hidden>Name of the new trip<input id="ftn" autocomplete="off"></label>`};
 function txForm(r,pre){
   const e={a:0,n:'',c:'',k:'',t:'',d:today(),...(r||pre)},inc=e.a>0,x=r&&instOf(r),of=x?.of||3,useTot=!x||!!x.tot;
-  open({k:'tx',id:r?.id,touched:!!r||!!pre?.c,of,part:x?.i||1},head(r?'Edit':'Add')+`<div class="seg"><label><input type="radio" name="ty" id="tye" value="-1" ${inc?'':'checked'}><span>Expense</span></label><label><input type="radio" name="ty" id="tyi" value="1" ${inc?'checked':''}><span>Money in</span></label></div>
+  open({k:'tx',id:r?.id,touched:!!r||!!pre?.c,of,part:x?.i||1},head(r?'Edit':'Add')+`<div class="seg io"><label><input type="radio" name="ty" id="tye" value="-1" ${inc?'':'checked'}><span>${svg('M7 17L17 7M9 7h8v8')}Expense</span></label><label><input type="radio" name="ty" id="tyi" value="1" ${inc?'checked':''}><span>${svg('M17 7L7 17M15 17H7V9')}Money in</span></label></div>
   <label class="fl">What<input id="fn" autocomplete="off" value="${esc(e.n)}" placeholder="Kaufland"></label>
-  <label class="fl"><span id="fal">Amount</span><span class="eu"><input id="fa" class="amt" inputmode="decimal" autocomplete="off" placeholder="0.00" value="${e.a?plain(x?.tot||e.a):''}"></span></label>
+  <label class="fl"><span id="fal">Amount</span><span class="eu pm"><input id="fa" class="amt" inputmode="decimal" autocomplete="off" placeholder="0.00" value="${e.a?plain(x?.tot||e.a):''}"></span></label>
   ${chips(e.c)}
-  ${e.pl?`<div class="two"><label class="fl">Planned for<select id="fm">${[...new Set([...Array.from({length:25},(_,i)=>shiftM(last(),i)),e.p])].sort().map(m=>`<option value="${m}" ${m===e.p?'selected':''}>${mShort(m)} ${m.slice(0,4)}</option>`).join('')}</select></label>`:''}<label class="fl">${e.pl?'Day, once paid':'Date'}<input type="date" id="fd" value="${esc(e.d||'')}"></label>${e.pl?'</div>':''}${tripPick(e.t)}
-  <label class="fl">Note<input id="fk" autocomplete="off" value="${esc(r?noteOf(r):e.k)}"></label>
-  <div class="box"><label class="sw"><span><b>Instalments</b></span><input type="checkbox" id="fsw" ${x||pre?.inst?'checked':''}></label>
+  ${e.pl?`<div class="two"><label class="fl">Planned for<select id="fm">${[...new Set([...Array.from({length:25},(_,i)=>shiftM(last(),i)),e.p])].sort().map(m=>`<option value="${m}" ${m===e.p?'selected':''}>${mShort(m)} ${m.slice(0,4)}</option>`).join('')}</select></label>`:''}<label class="fl"><span id="fdl" data-t="${e.pl?'Day, once paid':'Date'}">${e.pl?'Day, once paid':'Date'}</span><input type="date" id="fd" value="${esc(e.d||'')}"></label>${e.pl?'</div>':''}${tripPick(e.t)}
+  <label class="fl">Note<textarea id="fk" rows="1">${esc(r?noteOf(r):e.k)}</textarea></label>
+  <div class="box"><p class="fl" id="fcl">Charged</p><div class="seg" role="radiogroup" aria-labelledby="fcl"><label><input type="radio" name="ch" id="fnow" ${x||e.lt||pre?.inst?'':'checked'}><span>Now</span></label><label><input type="radio" name="ch" id="flt" ${e.lt?'checked':''}><span>Later</span></label><label><input type="radio" name="ch" id="fsw" ${x||pre?.inst?'checked':''}><span>In parts</span></label></div>
+  <div id="flx" hidden><div class="wrap">${[14,30,60].map(n=>`<button type="button" class="chip" data-in="${n}">In ${n} days</button>`).join('')}</div><p id="flp"></p></div>
   <div id="fi"><div class="seg"><label><input type="radio" name="im" id="imt" value="t" ${useTot?'checked':''}><span>Total</span></label><label><input type="radio" name="im" id="imp1" value="m" ${useTot?'':'checked'}><span>Monthly</span></label></div><div class="step"><button type="button" data-of="-1" aria-label="Fewer months">−</button><span id="fof" aria-live="polite"></span><button type="button" data-of="1" aria-label="More months">+</button></div><div class="wrap">${[3,6,10,12,24].map(n=>`<button type="button" class="chip" data-ofs="${n}" aria-label="${n} months">${n}</button>`).join('')}</div><p id="fip"></p></div></div><p class="mut" id="goes"></p>${foot(r?'Save':'Add',!!r)}`);
-  goes();inst();if(!r&&!e.n)$('fn').focus();else if(!e.a)$('fa').focus();
+  goes();inst();grow();if(!r&&!e.n)$('fn').focus();else if(!e.a)$('fa').focus();
 }
 const formP=()=>{const d=$('fd').value,r=ui.dlg.id&&all().find(x=>x.id===ui.dlg.id);return d&&!(r?.keep&&r.d===d)?per(d):$('fm')?.value||(r?r.p:last())};
 function goes(){if(ui.dlg?.k==='tx')$('goes').textContent=`Counts in ${mName(formP())}.`}
 function inst(){
-  const D=ui.dlg;if(D?.k!=='tx')return;const on=$('fsw').checked;$('fi').hidden=!on;if(!on){$('fal').textContent='Amount';return}
+  const D=ui.dlg;if(D?.k!=='tx')return;const on=$('fsw').checked,lt=$('flt').checked,fd=$('fd').value;$('fi').hidden=!on;$('flx').hidden=!lt;$('goes').hidden=lt;$('fdl').textContent=lt?'Charged on':$('fdl').dataset.t;
+  if(lt){for(const c of $('flx').querySelectorAll('[data-in]'))c.setAttribute('aria-pressed',fd===inDays(+c.dataset.in));$('flp').innerHTML=fd?`<b>${day(fd).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</b><br><span class="mut">Once, counts in ${mName(formP())}. Check it off when it is charged.</span>`:'<span class="mut">Pick the day it is charged.</span>'}
+  if(!on){$('fal').textContent='Amount';return}
   const a=parseAmount($('fa').value),t=$('imt').checked;$('fal').textContent=t?'Total':'Per month';$('fof').textContent=D.of+' months';
   const tot=t?a:r2(a*D.of),p=formP(),each=isFinite(a)?partOf(tot,D.of,1):0;
   $('fip').innerHTML=isFinite(a)&&a>0?`<b>${eur(each)} a month</b><br><span class="mut">${D.part>1?`This is part ${D.part}. `:''}${mName(shiftM(p,1-D.part))} to ${mName(shiftM(p,D.of-D.part))}${t?'':`, ${eur(tot)} in total`}</span>`:'<span class="mut">Enter the amount to see the monthly part.</span>';
 }
+// A plus or minus typed into the amount switches between expense and money in.
+function signed(){const v=$('fa').value,m=/[-−+]/.exec(v);if(!m)return;$(m[0]==='+'?'tyi':'tye').checked=true;$('fa').value=v.replace(/[-−+]/g,'')}
+// A note grows with its text up to 5 lines, then scrolls.
+function grow(){const t=$('fk');if(!t)return;t.style.height='auto';const max=24*5+26;t.style.height=Math.min(max,Math.max(48,t.scrollHeight+2))+'px';t.style.overflowY=t.scrollHeight+2>max?'auto':'hidden'}
 function suggest(){if(ui.dlg.touched)return;const q=$('fn').value;if(norm(q).length>1)pick(S.guess(q).c)}
 function fixedForm(r){
   const L=last(),from=r?r.from||'':L,first=[shiftM(L,-6),S.ids[0]].sort()[1],mo=(s,n)=>Array.from({length:n},(_,i)=>shiftM(s,i)),op=(l,v)=>[...new Set([...l,v].filter(Boolean))].sort().map(m=>`<option value="${m}" ${m===v?'selected':''}>${mShort(m)} ${m.slice(0,4)}</option>`).join('');
-  open({k:'fixed',id:r?.id},head(r?'Edit fixed cost':'New fixed cost')+`<label class="fl">What<input id="fn" autocomplete="off" value="${esc(r?.n||'')}" placeholder="HBO"></label>${amount(r?.a||0)}<div class="two"><label class="fl">First month<select id="ffrom">${r&&!r.from?'<option value="">Running</option>':''}${op(mo(first,monthsBetween(first,L)+25),from)}</select></label><label class="fl">Last month<select id="fto"><option value="">No end</option>${op(mo(L,61),r?.to)}</select></label></div>${chips(r?.c)}${r?'<p class="mut">A new amount applies from next month.</p>':''}`+foot(r?'Save':'Add',!!r));
+  open({k:'fixed',id:r?.id},head(r?'Edit fixed cost':'New fixed cost')+`<label class="fl">What<input id="fn" autocomplete="off" value="${esc(r?.n||'')}" placeholder="HBO"></label>${amount(r?.a||0)}<label class="fl">Charged on<select id="fday"><option value="">No fixed day</option>${Array.from({length:31},(_,i)=>`<option value="${i+1}" ${r?.day===i+1?'selected':''}>${ord(i+1)} of the month</option>`).join('')}</select></label><div class="two"><label class="fl">First month<select id="ffrom">${r&&!r.from?'<option value="">Running</option>':''}${op(mo(first,monthsBetween(first,L)+25),from)}</select></label><label class="fl">Last month<select id="fto"><option value="">No end</option>${op(mo(L,61),r?.to)}</select></label></div>${chips(r?.c)}${r?'<p class="mut">A new amount applies from next month.</p>':''}`+foot(r?'Save':'Add',!!r));
 }
 function debtForm(r){const pos=r&&r.a>0;open({k:'debt',id:r?.id},head('Family debt')+`<div class="seg"><label><input type="radio" name="ty" id="tye" value="-1" ${pos?'':'checked'}><span>I borrowed</span></label><label><input type="radio" name="ty" id="tyi" value="1" ${pos?'checked':''}><span>I paid back</span></label></div><label class="fl">For what<input id="fn" autocomplete="off" value="${esc(r?.n||'')}"></label>${amount(r?.a||0)}<p class="mut">Not counted in the month.</p>`+foot('Save',!!r))}
 function dateForm(){const p=ui.p;open({k:'dates',p},head(mName(p))+`<label class="fl">Salary arrived on<input type="date" id="fd" value="${startOf(p,S.starts)}"></label><p class="mut">Expenses from this day count in ${MN[+p.slice(5)-1]}.</p>`+foot('Save'))}
@@ -411,7 +428,7 @@ function startForm(){
 // Saves a fixed cost and brings the months that already exist in line with its first and last month.
 async function saveFixed(id,f,E){
   if(f.to&&f.from&&f.to<f.from)return E('The last month is before the first one.');
-  for(const k of['from','to'])if(!f[k])delete f[k];
+  for(const k of['from','to','day'])if(!f[k])delete f[k];
   const old=raw.fixed.find(r=>r.id===id),fid=id||db.collection('fixed').doc().id,w=[];
   for(const p of S.ids){
     const own=S.by[p].find(r=>r.id===p+'-fx-'+fid),has=own||S.by[p].some(r=>r.s==='fixed'&&[f.n,old?.n].some(n=>n&&norm(n)===norm(r.n))),on=(!f.from||p>=f.from)&&(!f.to||p<=f.to);
@@ -425,20 +442,21 @@ async function saveFixed(id,f,E){
 async function submit(){
   const d=ui.dlg,E=m=>$('err').textContent=m,A=()=>{const a=parseAmount($('fa').value);return isFinite(a)&&a>=0?a:null};
   if(d.k==='tx'){
-    const a=A(),n=$('fn').value.trim(),c=chosen(),dt=$('fd').value||null,old=d.id&&all().find(r=>r.id===d.id),pm=!dt&&$('fm')?.value||'',on=$('fsw').checked,sg=$('tyi').checked?1:-1;
+    const a=A(),n=$('fn').value.trim(),c=chosen(),dt=$('fd').value||null,old=d.id&&all().find(r=>r.id===d.id),pm=!dt&&$('fm')?.value||'',on=$('fsw').checked,lt=$('flt').checked,sg=$('tyi').checked?1:-1;
     if(a===null||(!a&&!old))return E('Enter an amount, like 12.50.');if(!n)return E('Say what it was.');if(!c)return E('Pick a category.');
+    if(lt&&!dt)return E('Pick the day it is charged.');
     let t=$('ft').value;if(t==='+'){t=$('ftn').value.trim();if(!t)return E('Name the new trip.')}
     const date=old||pm?dt:dt||today(),same=old&&old.d===date,was=old&&instOf(old);
     const v={...(old?clean(old):{s:'daily',ts:Date.now()}),n,a:r2(a*sg),c,t,k:$('fk').value.trim(),d:date};
     if(!same)delete v.keep;if(!old||!same)v.p=date?per(date):old?old.p:last();
     delete v.pl;if(pm){v.p=pm;if(!on)v.pl=true}
-    for(const k of['i','of','tot','g'])delete v[k];
+    for(const k of['i','of','tot','g','lt'])delete v[k];
     const id=d.id||newId(),w=[];
     if(on){
       if(!a)return E('Enter the amount to split.');
       const tot=r2(($('imt').checked?a:a*d.of)*sg),i=d.part,g=was?.g||hash(id);
       Object.assign(v,{i,of:d.of,tot,g,s:'inst',a:partOf(tot,d.of,i)});
-    }else if(was){v.s='daily'}
+    }else if(lt){v.s='inst';v.lt=true}else if(was||old?.lt)v.s='daily';
     w.push([id,v]);
     // Months that already exist get their part now; later ones when they start.
     if(on||was){const g=on?v.g:was.g;S.ids.filter(p=>p>v.p).forEach(p=>{
@@ -446,7 +464,7 @@ async function submit(){
       if(nx){const{id:nid,...x}=nx;w.push([ex?.id||nid,{...x,d:ex?.d||null,...(ex?.b?{b:ex.b,keep:true}:{}),...(ex?.ok!==undefined?{ok:ex.ok}:{}),ts:Date.now()}])}else if(ex)w.push([ex.id,null])})}
     const newTrip=t&&!S.trips.some(x=>tid(x.n)===tid(t));if(newTrip)await setTrip(t,false);
     const seen={p:ui.p,left:totals(ui.p).left},undo=await commit(w);shut();see(v.p);ui.open[v.s==='inst'?'inst':v.s==='fixed'?'fixed':'daily']=true;if(!old){$('qi').value='';ui.quick={trip:ui.quick.trip}}draw();if(!old)celebrate([v],seen);
-    toast(on?`${n}: ${d.of} parts of ${eur(Math.abs(partOf(v.tot,d.of,1)))}`:`${n} ${eur(v.a,1)} ${old?'saved':'added'}`,undo);
+    toast(on?`${n}: ${d.of} parts of ${eur(Math.abs(partOf(v.tot,d.of,1)))}`:`${n} ${eur(v.a,1)} ${lt?'charged '+dLab(v.d):old?'saved':'added'}`,undo);
   }
   if(d.k==='cat'||d.k==='est'){const id=d.k==='est'?'everyday':lid(d.c),old=raw.limits.find(x=>x.id===id),s=$('fl').value.trim(),v=s===''?null:parseAmount(s);if(v!==null&&!(v>=0))return E('Enter the limit as a number.');if(v===null){if(old)await db.doc('limits/'+id).delete()}else await put('limits/'+id,{v});shut();toast(d.k==='est'?'Forecast updated':'Limit saved')}
   if(d.k==='payday'){const n=+$('fl').value;await saveConf({day:n===24?null:n});shut();toast('Salary day saved')}
@@ -455,7 +473,7 @@ async function submit(){
   if(d.k==='trip'){const op=S.trips.find(t=>t.n===d.n).open;shut();if(op)await closeTrip(d.n);else{await setTrip(d.n,false);toast(`${d.n} is open again.`)}}
   if(d.k==='fixed'||d.k==='debt'){
     const a=A(),n=$('fn').value.trim(),c=chosen();if(!a)return E('Enter an amount.');if(!n)return E('Give it a name.');if(d.k==='fixed'&&!c)return E('Pick a category.');
-    if(d.k==='fixed'){await saveFixed(d.id,{n,a:-a,c,from:$('ffrom').value,to:$('fto').value},E);return}
+    if(d.k==='fixed'){await saveFixed(d.id,{n,a:-a,c,from:$('ffrom').value,to:$('fto').value,day:+$('fday').value},E);return}
     const old=raw[d.k].find(r=>r.id===d.id);await put(d.k+'/'+(d.id||db.collection(d.k).doc().id),{n,a:r2(a*($('tyi').checked?1:-1)),d:old?old.d||null:today(),ts:old?old.ts:Date.now()});shut();toast('Saved');
   }
   if(d.k==='dates'){const v=$('fd').value,i=S.ids.indexOf(d.p);if(!v)return E('Pick a date.');
@@ -504,12 +522,14 @@ document.addEventListener('click',e=>{
   if(D.freq){$('qi').value=D.freq+' ';$('qi').inputMode='decimal';$('qi').focus();drawQuick()}
   if(D.qc){ui.quick.c=D.qc;ui.quick.jump=1;drawQuick()}
   if(D.qd){const x=place(quickRows()[0]);if(x.pl){const m=shiftM(x.p,+D.qd);ui.quick.m=m<last()?last():m}else{const d=day(x.d);d.setDate(d.getDate()+ +D.qd);ui.quick.d=iso(d)}drawQuick();document.querySelector(`[data-qd="${D.qd}"]`)?.focus()}
+  if(D.in){$('fd').value=inDays(+D.in);goes();inst()}
   if(D.of){ui.dlg.of=Math.min(60,Math.max(Math.max(2,ui.dlg.part),ui.dlg.of+ +D.of));inst()}
   if(D.ofs){ui.dlg.of=Math.max(+D.ofs,ui.dlg.part);inst()}
   if(D.grp){(bank.open||={})[D.grp]=b.getAttribute('aria-expanded')!=='true';drawReview()}
   if(D.bc){bank.m[D.bc].c=D.c;bank.m[D.bc].sure=true;drawReview()}
   if(a==='qmore'){const r=quickRows()[0];txForm(null,quickDoc({...r,a:r.a||0},true))}
-  if(a==='qlater'){const x=place(quickRows()[0]);ui.quick.d=x.pl?today():undefined;ui.quick.m=x.pl?undefined:shiftM(last(),1);drawQuick()}
+  if(a==='qlt'){const on=!ui.quick.lt;ui.quick.lt=on;ui.quick.m=undefined;ui.quick.d=on?inDays(30):undefined;drawQuick()}
+  if(a==='qlater'){ui.quick.lt=false;const x=place(quickRows()[0]);ui.quick.d=x.pl?today():undefined;ui.quick.m=x.pl?undefined:shiftM(last(),1);drawQuick()}
   if(D.tick)busy(null,async()=>{
     const r=all().find(x=>x.id===D.tick),on=b.getAttribute('aria-pressed')!=='true';ui.tick=on?{id:r.id,at:Date.now()}:null;
     // Shown at once, saved right after.
@@ -526,7 +546,7 @@ document.addEventListener('click',e=>{
   if(a==='plus')focusQuick();if(a==='more'){ui.all=true;drawRows()}
   if(a==='search'){ui.search=!ui.search;$('q').value='';drawList();if(ui.search)$('q').focus()}
   if(a==='trips')tripsSheet();if(a==='newinst')txForm(null,{inst:true});
-  if(a==='dates')dateForm();if(a==='start')startForm();if(a==='newfixed')fixedForm();if(a==='newdebt')debtForm();if(a==='close')shut();
+  if(a==='dates')dateForm();if(a==='start')startForm();if(a==='newfixed')fixedForm();if(a==='newdebt')debtForm();if(a==='close')leave();if(a==='keep')$('ask').close();if(a==='discard'){$('ask').close();shut()}
   if(a==='del')busy(b,del);if(a==='export')exportCSV();
   if(a==='sample'){ui.err='';analyse(readN26(sample()).rows,{sample:true});drawImport();scrollTo(0,0)}
   if(a==='bankcancel'){bank=null;ui.err='';drawImport();scrollTo(0,0)}
@@ -534,11 +554,14 @@ document.addEventListener('click',e=>{
 });
 async function busy(b,f){if(b?.disabled)return;if(b)b.disabled=true;try{await f()}catch(e){if($('err'))$('err').textContent='Not saved: '+(e.message||e.code)+'. Try again.';else fail(e)}if(b)b.disabled=false}
 $('f').addEventListener('submit',e=>{e.preventDefault();$('err').textContent='';busy($('f').querySelector('.act .btn:last-child'),submit)});
-$('f').addEventListener('input',e=>{const i=e.target.id;if(e.target.name==='c')ui.dlg.touched=true;if(ui.dlg?.k!=='tx')return;if(i==='fn')suggest();if(i==='fd'||i==='fm')goes();if(i==='ft')$('ftnl').hidden=$('ft').value!=='+';inst();if(i==='fsw'&&e.target.checked)$('fi').scrollIntoView({block:'center',behavior:calm.matches?'auto':'smooth'})});
+$('f').addEventListener('input',e=>{const i=e.target.id;if(e.target.name==='c')ui.dlg.touched=true;if(ui.dlg?.k!=='tx')return;if(i==='fk')return grow();if(i==='fa')signed();if(i==='fn')suggest();if(i==='fd'||i==='fm')goes();if(i==='ft')$('ftnl').hidden=$('ft').value!=='+';inst();if(i==='flt'){const d=$('fd').value;if(!d||d<=today())$('fd').value=inDays(30);goes();inst()}if(i==='fsw'||i==='flt')$(i==='fsw'?'fi':'flx').scrollIntoView({block:'center',behavior:calm.matches?'auto':'smooth'})});
 $('qa').addEventListener('submit',e=>{e.preventDefault();busy($('qgo'),quickSave).then(()=>drawQuick())});
-$('qi').addEventListener('input',()=>{if(!$('qi').value)$('qi').inputMode='text';ui.quick={trip:ui.quick.trip,c:ui.quick.c,d:ui.quick.d,m:ui.quick.m};drawQuick()});
+$('qi').addEventListener('input',()=>{if(!$('qi').value)$('qi').inputMode='text';ui.quick={trip:ui.quick.trip,c:ui.quick.c,d:ui.quick.d,m:ui.quick.m,lt:ui.quick.lt};drawQuick()});
 $('dlg').addEventListener('close',()=>ui.dlg=null);
-$('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))shut()});
+// Only a press that starts and ends outside closes a dialog, so selecting text can end anywhere.
+for(const id of['dlg','ask']){let out=false;const d=$(id);d.addEventListener('pointerdown',e=>out=e.target===d);d.addEventListener('click',e=>{if(e.target===d&&out)id==='dlg'?leave():d.close();out=false})}
+$('dlg').addEventListener('cancel',e=>{if(e.target===$('dlg')){e.preventDefault();leave()}});
+$('dlg').addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();leave()}});
 $('q').addEventListener('input',drawRows);$('restore').addEventListener('change',e=>restoreFile(e.target.files[0]));
 $('file').addEventListener('change',e=>readFile(e.target.files[0]));$('shot').addEventListener('change',e=>readShots(e.target.files));
 for(const id of['drop','shotbox'])for(const t of['dragover','dragleave','drop'])$(id).addEventListener(t,e=>{e.preventDefault();$(id).classList.toggle('on',t==='dragover');if(t==='drop')id==='drop'?readFile(e.dataTransfer.files[0]):readShots(e.dataTransfer.files)});
@@ -547,14 +570,14 @@ const chartRO=new ResizeObserver(()=>{if(ui.tab==='year'&&raw.history)drawChart(
 
 /* Keep typed text and an open form through a page update. */
 const hot=window.claude?.hot;
-const formState=()=>ui.dlg&&['tx','fixed','debt'].includes(ui.dlg.k)?{k:ui.dlg.k,id:ui.dlg.id,touched:ui.dlg.touched,of:ui.dlg.of,on:$('fsw')?.checked,per:$('imp1')?.checked,c:chosen(),inc:$('tyi')?.checked,v:['fa','fn','fd','ft','ftn','fk','ffrom','fto'].map(i=>[i,$(i)?.value])}:null;
+const formState=()=>ui.dlg&&['tx','fixed','debt'].includes(ui.dlg.k)?{k:ui.dlg.k,id:ui.dlg.id,touched:ui.dlg.touched,of:ui.dlg.of,on:$('fsw')?.checked,lt:$('flt')?.checked,per:$('imp1')?.checked,c:chosen(),inc:$('tyi')?.checked,v:['fa','fn','fd','ft','ftn','fk','ffrom','fto','fday'].map(i=>[i,$(i)?.value])}:null;
 hot?.snapshot?.(()=>({tab:ui.tab,p:ui.p,qi:$('qi').value,form:formState()}));
 let restored=hot?.data||null;hot?.ready?.(d=>{restored=d||restored;if(shown)restore()});
 function restore(){
   const r=restored;restored=null;if(!r)return;if(S.by[r.p])ui.p=r.p;$('qi').value=r.qi||'';go(TABS.includes(r.tab)?r.tab:'list');
   const f=r.form;if(!f)return;const o=f.id&&(f.k==='tx'?all():raw[f.k]).find(x=>x.id===f.id);if(f.id&&!o)return;
   ({tx:txForm,fixed:fixedForm,debt:debtForm})[f.k](o||undefined);for(const[i,v]of f.v)if($(i)&&v!=null)$(i).value=v;if(f.c)pick(f.c);if($('tyi'))$(f.inc?'tyi':'tye').checked=true;ui.dlg.touched=f.touched;
-  if(f.k==='tx'){if(f.of)ui.dlg.of=f.of;$('fsw').checked=!!f.on;$(f.per?'imp1':'imt').checked=true;$('ftnl').hidden=$('ft').value!=='+';goes();inst()}
+  if(f.k==='tx'){if(f.of)ui.dlg.of=f.of;$(f.on?'fsw':f.lt?'flt':'fnow').checked=true;$(f.per?'imp1':'imt').checked=true;$('ftnl').hidden=$('ft').value!=='+';goes();inst();grow()}
 }
 
 let shown=false;

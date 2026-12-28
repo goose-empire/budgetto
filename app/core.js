@@ -16,6 +16,10 @@ const days=(a,b)=>Math.round((day(b)-day(a))/864e5);
 let payDay=24;const setPayDay=n=>{payDay=n>=15&&n<=28?n:24};
 const startOf=(p,starts)=>starts[p]||shiftM(p,-1)+'-'+payDay;
 function periodOf(date,ids,starts){let r=ids[0];for(const p of ids)if(startOf(p,starts)<=date)r=p;return r}
+// The date in month p on which a cost with a fixed day of the month is charged. Short months use their last day.
+function dayIn(p,n,starts){
+  const s=startOf(p,starts);for(let q=s.slice(0,7);;q=shiftM(q,1)){const end=new Date(+q.slice(0,4),+q.slice(5),0).getDate(),d=q+'-'+pad(Math.min(n,end));if(d>=s)return d}
+}
 // Dates ahead can belong to months that have not started: those use the usual salary day. While a salary is late, the open month goes on until the calendar month turns.
 function monthOf(date,ids,starts,today){
   let r=periodOf(date,ids,starts);if(date<=today||r!==ids[ids.length-1])return r;
@@ -73,6 +77,7 @@ function readN26(text){
 
 // An instalment is part i of `of`. Rows from the old sheet carry it as "1/3" in the note.
 function instOf(r){
+  if(r.lt)return null;
   if(r.of)return{i:r.i,of:r.of,tot:r.tot||0,g:r.g};
   const m=/^(\d+)\/(\d+)/.exec(r.k||'');return m&&r.s==='inst'?{i:+m[1],of:+m[2],tot:0,g:hash(norm(r.n))}:null;
 }
@@ -120,4 +125,4 @@ function matchBank(bank,tracked,pOf,shot){
     return{...b,p,match:m||null};
   });
 }
-if(typeof module!=='undefined')module.exports={setPayDay,parseAmount,periodOf,monthOf,readN26,plannedRows,findSalary,matchBank,learn,startOf,shiftM,instOf,partOf,nextPart,parseQuick};
+if(typeof module!=='undefined')module.exports={setPayDay,parseAmount,periodOf,monthOf,readN26,plannedRows,findSalary,matchBank,learn,startOf,shiftM,instOf,partOf,nextPart,parseQuick,dayIn};

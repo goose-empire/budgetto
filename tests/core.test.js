@@ -24,3 +24,8 @@ test('bank rows are matched once',()=>{
   const{rows,bad}=c.readN26('"Booking Date","Partner Name","Payment Reference","Amount (EUR)"\n2026-12-28,"LIDL",,-21.00\nx,,,\n');
   A.equal(bad,1);const m=c.matchBank(rows,[{id:'a',n:'Lidl',a:-21,d:'2026-12-27',p:'2026-12'}],()=>'2026-12');A.equal(m[0].match.id,'a');
 });
+test('a fixed day falls inside the salary month',()=>{
+  const s={'2027-01':'2026-12-23'};A.deepEqual([22,23,28,1,5].map(n=>c.dayIn('2027-01',n,s)),['2027-01-22','2026-12-23','2026-12-28','2027-01-01','2027-01-05']);
+  A.equal(c.dayIn('2027-03',31,{'2027-03':'2027-02-24'}),'2027-02-28');
+});
+test('a charge once later is no instalment',()=>A.equal(c.instOf({s:'inst',lt:true,k:'1/2 x'}),null));

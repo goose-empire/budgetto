@@ -82,6 +82,7 @@
 
 <button id="plus" data-act="plus" aria-label="Add an expense" hidden><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
 <dialog id="dlg" aria-labelledby="dt"><form id="f" novalidate></form></dialog>
+<dialog id="ask" aria-labelledby="askt"><div class="ask"><h2 id="askt">Discard changes?</h2><p class="mut">What you typed is not saved yet.</p><div><button class="btn sec del" data-act="discard">Discard</button><button class="btn" data-act="keep" autofocus>Keep editing</button></div></div></dialog>
 <div id="toast" role="status" hidden></div>
 <script src="core.js"></script>
 <script src="store.js"></script>
