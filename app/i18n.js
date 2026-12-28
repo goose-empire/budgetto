@@ -16,7 +16,7 @@ const UK=(()=>{
   // Expenses
   'Add an expense':'Додати витрату','Add':'Додати','Add {0}':'Додати {0}','Plan for {0}':'План на {0}','car inspection 500':'техогляд 500','Forecast, ':'Прогноз, ','about ':'приблизно ','{0}{1} to {2}':'{0}{1} – {2}',
   'Salary in? Usually around {0}':'Зарплата прийшла? Зазвичай десь {0}','Start {0}':'Почати {0}','Welcome!':'Вітаю!','Sign in to sync your devices, or just add an expense.':'Увійдіть, щоб синхронізувати пристрої, або просто додайте витрату.','Sign in with Google':'Увійти через Google','Load your backup, or just add your first expense.':'Завантажте копію або просто додайте першу витрату.','Bring my budget':'Перенести мій бюджет',
-  'left to spend':'можна витратити','overspent':'перевитрата','left':'залишилось','{0} a day until salary':'{0} на день до зарплати','{0} a day':'{0} на день',
+  'left to spend':'можна витратити','overspent':'перевитрата','left':'залишилось','~{0}/day left':'~{0}/день залишилось','{0} a day':'{0} на день',
   'More than your salary':'Більше за зарплату','{0} below usual':'{0} нижче звичного','{0} above usual':'{0} вище звичного',
   'part {0} of {1}':'частина {0} з {1}','due {0}':'мало бути {0}','once, ':'разово, ','{0} found':'Знайдено: {0}','In every month':'За всі місяці','Nothing with that name.':'Нічого не знайдено.','Showing the latest 150.':'Показано останні 150.','Shop, category, trip or note':'Магазин, категорія, поїздка або нотатка',
   'Nothing yet':'Поки нічого','From your sheet, no date':'З таблиці, без дати',' · planned':' · заплановано','Show all {0}':'Показати всі {0}','Paid':'Сплачено','Nothing planned':'Без планів','Planned':'Заплановано','What is coming up?':'Що попереду?','Daily':'Щоденні',
