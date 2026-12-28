@@ -167,6 +167,9 @@ const place=r=>{const Q=ui.quick,m=Q.d?'':Q.m||(r.m?(r.m<last()?last():r.m):!r.e
 const placeName=x=>x.pl?mName(x.p):dayName(x.d);
 // The open trip a quick entry goes into: the newest one, unless another was tapped or it was switched off.
 const quickTrip=()=>{const o=S.trips.filter(t=>t.open),t=ui.quick.trip;return t===false||!o.length?'':(o.find(x=>x.n===t)||o[0]).n};
+// The last choice stays for the next expenses, also after the app is closed. A newly opened trip starts switched on.
+const keepTrip=t=>{ui.quick.trip=t;try{t===undefined?localStorage.removeItem('budgetto-trip'):localStorage.setItem('budgetto-trip',JSON.stringify(t))}catch{}};
+try{ui.quick.trip=JSON.parse(localStorage.getItem('budgetto-trip'))??undefined}catch{}
 function drawQuick(){bare(quickView)}
 function quickView(){
   const v=$('qi').value.trim(),Q=ui.quick,rs=v?quickRows():[],ok=rs.length>0&&rs.every(r=>r.a!==null);
@@ -240,7 +243,7 @@ function estSheet(){const l=raw.limits.find(x=>x.id==='everyday');open({k:'est'}
 function tripsSheet(){open({k:'trips'},head($t('Trips'))+`<div>${S.trips.map(t=>`<button type="button" class="row" data-trip="${esc(t.n)}">${ico('trip')}<span><b>${esc(t.n)}</b><small>${t.open?$t('Open'):lang==='uk'?$t('Closed trip'):$t('Closed')}${t.last?' · '+mName(t.last):''}</small></span><em class="${sum(t.rows)>0?'pos':''}">${eur(sum(t.rows),1)}</em></button>`).join('')||`<p class="empty">${$t('No trips yet.')}</p>`}</div><label class="fl">${$t('New trip')}<input id="fn" autocomplete="off" placeholder="${$t('Where to?')}"></label><p class="mut">${$t('New expenses go into the open trip.')}</p>`+foot($t('Open trip')))}
 function tripSheet(n){const t=S.trips.find(x=>x.n===n),all=sum(t.rows),got=sum(t.rows.filter(r=>r.a>0)),by=CATS.map(c=>[c,sum(t.rows.filter(r=>r.c===c))]).filter(x=>x[1]).sort((a,b)=>a[1]-b[1]);
   open({k:'trip',n},head(n)+`<strong class="fig flat ${all>0?'pos':''}">${eur(all,1)}</strong>${got?`<p class="mut">${$t('Spent {0} · Received {1}',eur(got-all),eur(got))}</p>`:''}${by.length>1?`<p class="mut">${by.map(x=>`${cT(x[0])} ${eur(x[1],1)}`).join(', ')}</p>`:''}<div>${t.rows.map(r=>rowHTML(r,true)).join('')||`<p class="empty">${$t('No expenses yet.')}</p>`}</div><div class="act"><button class="btn sec">${t.open?$t('Close trip'):$t('Open again')}</button></div>`)}
-async function setTrip(n,closed){await put('trips/'+tid(n),{n,closed,ts:closed?(raw.trips.find(t=>tid(t.n)===tid(n))?.ts||Date.now()):Date.now()});if(!closed)ui.quick.trip=undefined}
+async function setTrip(n,closed){await put('trips/'+tid(n),{n,closed,ts:closed?(raw.trips.find(t=>tid(t.n)===tid(n))?.ts||Date.now()):Date.now()});if(!closed)keepTrip(undefined)}
 const closeTrip=async n=>{await setTrip(n,true);toast($t('{0} closed, still counted',n),()=>setTrip(n,false))};
 
 /* ---------- year ---------- */
@@ -590,7 +593,7 @@ document.addEventListener('click',e=>{
   if(a==='signout'){b.disabled=true;Store.leave().catch(e=>{b.disabled=false;if($('err'))$('err').textContent=$t(e.message);else toast($t(e.message))})}
   if(a==='est')estSheet();if(a==='payday')dayForm();if(a==='salary')salaryForm();
   if(D.settheme){setTheme(D.settheme);for(const x of $('themes').children)x.setAttribute('aria-pressed',x===b);busy(null,()=>saveConf({theme:D.settheme}))}
-  if(D.qtrip){ui.quick.trip=quickTrip()===D.qtrip?false:D.qtrip;drawQuick()}
+  if(D.qtrip){keepTrip(quickTrip()===D.qtrip?false:D.qtrip);drawQuick()}
   if(a==='plus')focusQuick();if(a==='more'){ui.all=true;drawRows()}
   if(a==='search'){ui.search=!ui.search;$('q').value='';drawList();if(ui.search)$('q').focus()}
   if(a==='trips')tripsSheet();if(a==='newinst')txForm(null,{inst:true});
