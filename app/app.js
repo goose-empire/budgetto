@@ -3,6 +3,8 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 // Every amount on the screen passes through these two, so the eye can cover them all at once.
 let veiled=false;try{veiled=localStorage.getItem('budgetto-veil')==='1'}catch{}
+// Runs f with the amounts showing: for what is being typed, and for values that go into fields.
+const bare=f=>{const was=veiled;veiled=false;try{return f()}finally{veiled=was}};
 const covering=o=>{const x=new Intl.NumberFormat('en-IE',o);return{format:v=>veiled?'•••':x.format(v)}},nf=covering({minimumFractionDigits:2,maximumFractionDigits:2}),n0=covering({maximumFractionDigits:0});
 const eur=(v,sign)=>(v<0?'−\u2060':sign&&v>0?'+':'')+'€'+nf.format(Math.abs(v));
 const loc=()=>lang==='uk'?'uk-UA':'en-GB',cap=x=>x[0].toUpperCase()+x.slice(1);
@@ -158,7 +160,8 @@ const place=r=>{const Q=ui.quick,m=Q.d?'':Q.m||(r.m?(r.m<last()?last():r.m):!r.e
 const placeName=x=>x.pl?mName(x.p):dayName(x.d);
 // The open trip a quick entry goes into: the newest one, unless another was tapped or it was switched off.
 const quickTrip=()=>{const o=S.trips.filter(t=>t.open),t=ui.quick.trip;return t===false||!o.length?'':(o.find(x=>x.n===t)||o[0]).n};
-function drawQuick(){
+function drawQuick(){bare(quickView)}
+function quickView(){
   const v=$('qi').value.trim(),Q=ui.quick,rs=v?quickRows():[],ok=rs.length>0&&rs.every(r=>r.a!==null);
   $('qgo').disabled=!ok;$('qgo').textContent=rs.length>1&&ok?$t('Add {0}',rs.length):$t('Add');$('qfreq').hidden=!!v||isFut(ui.p);
   if(!v){ui.quick={trip:Q.trip};$('qprev').innerHTML='';return}
@@ -413,11 +416,11 @@ const foot=(l,del)=>`<p class="err" id="err" role="alert"></p><div class="act">$
 const chips=c=>`<fieldset class="wrap" id="fc"><legend class="fl">${$t('Category')}</legend>${CATS.map(x=>`<label><input type="radio" name="c" value="${esc(x)}" ${x===c?'checked':''}><span class="chip tint" ${tint(x)}>${svg(ICON[x][1])}${cT(x)}</span></label>`).join('')}</fieldset>`;
 const pick=c=>{const r=[...$('f').querySelectorAll('[name=c]')].find(x=>x.value===c);if(r)r.checked=true};
 const chosen=()=>$('f').querySelector('[name=c]:checked')?.value;
-function open(d,html){ui.dlg=d;$('f').innerHTML=html;if(!$('dlg').open)$('dlg').showModal();queueMicrotask(()=>{if(ui.dlg===d)d.was=typed()})}
+function open(d,html){ui.dlg=d;$('f').classList.toggle('saved',!!d.id||d.k!=='tx');$('f').innerHTML=html;if(!$('dlg').open)$('dlg').showModal();queueMicrotask(()=>{if(ui.dlg===d)d.was=typed()})}
 // What the open form holds, to tell whether closing it would lose something.
 const typed=()=>[...$('f').elements].map(e=>e.type==='radio'||e.type==='checkbox'?e.checked:e.value).join('\n')+(ui.dlg?.of||'');
 const leave=()=>{if(!ui.dlg||ui.dlg.was===undefined||typed()===ui.dlg.was)shut();else if(!$('ask').open)$('ask').showModal()};
-const plain=v=>nf.format(Math.abs(v)).replace(/,/g,'');
+const plain=v=>bare(()=>nf.format(Math.abs(v)).replace(/,/g,''));
 const amount=(v)=>`<label class="fl">${$t('Amount')}<span class="eu"><input id="fa" class="amt" inputmode="decimal" autocomplete="off" placeholder="0.00" value="${v?plain(v):''}"></span></label>`;
 const tripPick=t=>{const op=S.trips.filter(x=>x.open),cl=S.trips.filter(x=>!x.open),o=x=>`<option ${t&&tid(x.n)===tid(t)?'selected':''}>${esc(x.n)}</option>`;return`<label class="fl">${$t('Trip')}<select id="ft"><option value="">${$t('None')}</option>${op.map(o).join('')}<option value="+">${$t('New trip…')}</option>${cl.length?`<optgroup label="${$t('Closed')}">${cl.map(o).join('')}</optgroup>`:''}</select></label><label class="fl" id="ftnl" hidden>${$t('Name of the new trip')}<input id="ftn" autocomplete="off"></label>`};
 function txForm(r,pre){
@@ -435,7 +438,8 @@ function txForm(r,pre){
 }
 const formP=()=>{const d=$('fd').value,r=ui.dlg.id&&all().find(x=>x.id===ui.dlg.id);return d&&!(r?.keep&&r.d===d)?per(d):$('fm')?.value||(r?r.p:last())};
 function goes(){if(ui.dlg?.k==='tx')$('goes').textContent=$t('Counts in {0}.',mName(formP(),'l'))}
-function inst(){
+function inst(){ui.dlg?.id?instView():bare(instView)}
+function instView(){
   const D=ui.dlg;if(D?.k!=='tx')return;const on=$('fsw').checked,lt=$('flt').checked,fd=$('fd').value;$('fi').hidden=!on;$('flx').hidden=!lt;$('goes').hidden=lt;$('fdl').textContent=lt?$t('Charged on'):$('fdl').dataset.t;
   if(lt){for(const c of $('flx').querySelectorAll('[data-in]'))c.setAttribute('aria-pressed',fd===inDays(+c.dataset.in));$('flp').innerHTML=fd?`<b>${day(fd).toLocaleDateString(loc(),{weekday:'long',day:'numeric',month:'long'})}</b><br><span class="mut">${$t('Once, counts in {0}. Check it off when it is charged.',mName(formP(),'l'))}</span>`:`<span class="mut">${$t('Pick the day it is charged.')}</span>`}
   if(!on){$('fal').textContent=$t('Amount');return}
