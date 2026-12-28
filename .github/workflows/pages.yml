@@ -16,6 +16,8 @@ jobs:
         with: { node-version: 24, cache: npm }
       - run: npm ci
       - run: npm test
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 25 }
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
       - run: npm run build

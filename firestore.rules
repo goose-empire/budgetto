@@ -1,0 +1,17 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Each signed-in person has a private budget. Everything else is refused.
+    match /users/{uid}/docs/{id} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['p', 'v', 'ts', 'at'])
+        && request.resource.data.p is string
+        && (request.resource.data.v == null || request.resource.data.v is string)
+        && request.resource.data.ts is int
+        && request.resource.data.at == request.time
+        // An older change never replaces a newer one.
+        && (resource == null || request.resource.data.ts >= resource.data.ts);
+    }
+  }
+}

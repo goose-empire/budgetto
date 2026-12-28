@@ -6,3 +6,4 @@ dist
 *.csv
 budgetto-backup*.json
 tests/shots
+*-debug.log

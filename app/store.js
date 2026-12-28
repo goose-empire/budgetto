@@ -1,15 +1,13 @@
 // Storage for the installed app: everything lives on the device (IndexedDB) and works offline.
-// Sync is optional. Records are encrypted here, so the server only ever holds unreadable blobs.
+// Sync is optional: after signing in with Google, the records are also kept in that person's own part of Firestore.
 const Store=(()=>{
-  const B32='0123456789ABCDEFGHJKMNPQRSTVWXYZ',API=document.querySelector('meta[name=budgetto-sync]')?.content||'',td=new TextDecoder,te=new TextEncoder;
+  const CONF=JSON.parse(document.querySelector('meta[name=budgetto-firebase]')?.content||'null');
   const docs=new Map(),subs=[],listeners=new Set();
-  let idb,meta={since:0},keys=null,state='off',timer,running=null,again=false,bc;
+  let idb,meta={},cloud=null,state='off',timer,running=null,again=false,bc;
 
   const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
   const tx=(names,mode,f)=>new Promise((ok,no)=>{const t=idb.transaction(names,mode);f(t);t.oncomplete=()=>ok();t.onabort=t.onerror=()=>no(t.error||Error('The device storage is full or blocked.'))});
   const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
-  const b64=b=>{let s='';for(const x of new Uint8Array(b))s+=String.fromCharCode(x);return btoa(s)};
-  const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 
   /* ---- database with the same small interface the Claude version uses ---- */
   const snap=c=>({docs:[...docs].filter(([p,d])=>p.startsWith(c+'/')&&d.v!==null).map(([p,d])=>({id:p.slice(c.length+1),data:()=>structuredClone(d.v)})),metadata:{fromCache:false}});
@@ -29,9 +27,9 @@ const Store=(()=>{
     const r=indexedDB.open('budgetto',1);r.onupgradeneeded=()=>{r.result.createObjectStore('docs');r.result.createObjectStore('meta')};idb=await req(r);
     const s=idb.transaction('docs').objectStore('docs'),[ks,vs]=await Promise.all([req(s.getAllKeys()),req(s.getAll())]);ks.forEach((k,i)=>docs.set(k,vs[i]));
     meta=await req(idb.transaction('meta').objectStore('meta').get('sync'))||meta;
-    if(meta.code&&API)keys=await derive(meta.code);
-    if('BroadcastChannel'in self){bc=new BroadcastChannel('budgetto');bc.onmessage=async e=>{for(const p of e.data){const d=await req(idb.transaction('docs').objectStore('docs').get(p));if(d)docs.set(p,d)}emit(new Set(e.data.map(p=>p.split('/')[0])))}}
-    if(keys){set('idle');sync()}
+    if(!meta.uid||!CONF)meta={};
+    if('BroadcastChannel'in self){bc=new BroadcastChannel('budgetto');bc.onmessage=async e=>{if(e.data==='reload')return location.reload();for(const p of e.data){const d=await req(idb.transaction('docs').objectStore('docs').get(p));if(d)docs.set(p,d)}emit(new Set(e.data.map(p=>p.split('/')[0])))}}
+    if(meta.uid)sync()
     addEventListener('online',()=>sync());document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
     setInterval(()=>{if(!document.hidden)sync()},60000);
     navigator.storage?.persist?.().catch(()=>{});
@@ -39,47 +37,52 @@ const Store=(()=>{
   }
 
   /* ---- sync ---- */
-  const newCode=()=>{const b=crypto.getRandomValues(new Uint8Array(16));let n=0n;for(const x of b)n=n<<8n|BigInt(x);let s='';for(let i=0;i<26;i++){s=B32[Number(n&31n)]+s;n>>=5n}return s};
-  const cleanCode=s=>{s=String(s).toUpperCase().replace(/[^0-9A-Z]/g,'').replace(/O/g,'0').replace(/[IL]/g,'1');return s.length===26&&[...s].every(c=>B32.includes(c))?s:null};
-  async function derive(code){
-    const base=await crypto.subtle.importKey('raw',te.encode(code),'HKDF',false,['deriveBits','deriveKey']),h=i=>({name:'HKDF',hash:'SHA-256',salt:te.encode('budgetto'),info:te.encode(i)});
-    return{space:hex(await crypto.subtle.deriveBits(h('space'),base,256)),data:await crypto.subtle.deriveKey(h('data'),base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']),id:await crypto.subtle.deriveKey(h('id'),base,{name:'HMAC',hash:'SHA-256',length:256},false,['sign'])};
-  }
-  const idOf=async p=>hex(await crypto.subtle.sign('HMAC',keys.id,te.encode(p)));
-  async function seal(p,d){const iv=crypto.getRandomValues(new Uint8Array(12)),id=await idOf(p),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:te.encode(id+d.ts)},keys.data,te.encode(JSON.stringify({p,v:d.v})))),o=new Uint8Array(12+ct.length);o.set(iv);o.set(ct,12);return{id,ts:d.ts,data:b64(o)}}
-  async function unseal(c){const b=unb64(c.data);return JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12),additionalData:te.encode(c.id+c.ts)},keys.data,b.slice(12))))}
   const set=(s,err)=>{state=s;for(const f of listeners)f(s,err)};
   const saveMeta=()=>tx(['meta'],'readwrite',t=>t.objectStore('meta').put(meta,'sync'));
-  const soon=()=>{if(keys){clearTimeout(timer);timer=setTimeout(sync,800)}};
-  async function call(changes){
-    const r=await fetch(API,{method:'POST',headers:{authorization:'Bearer '+keys.space,'content-type':'application/json'},body:JSON.stringify({since:meta.since,changes})});
-    if(!r.ok||!/json/.test(r.headers.get('content-type')||''))throw Object.assign(Error(r.status===403?'This server already belongs to another budget.':'Sync is not reachable.'),{status:r.status});
-    return r.json();
-  }
+  const soon=()=>{if(meta.uid){clearTimeout(timer);timer=setTimeout(sync,800)}};
+  let loading;
+  // Loads Google's part once. A failed load is tried again next time.
+  const load=()=>loading||=new Promise((ok,no)=>{const s=document.createElement('script');s.src='cloud.js';s.onload=()=>{try{ok(cloud=Cloud.connect(CONF))}catch(e){no(e)}};s.onerror=()=>no(Error('Google sign-in could not be loaded.'));document.head.append(s)}).catch(e=>{loading=null;throw e});
+  const say=e=>({'auth/popup-blocked':'Your browser blocked the Google window. Allow it and try again.','auth/network-request-failed':'You are offline. Try again later.','auth/unauthorized-domain':'This address is not allowed in Firebase yet.','auth/admin-restricted-operation':'New accounts are switched off for this app.','permission-denied':'Firebase refused access. Check the Firestore rules.','resource-exhausted':'The free daily limit is used up. Syncs again tomorrow.',unavailable:'Sync is not reachable.'})[e.code]||(e.code?'Sync failed ('+e.code+').':e.message);
+  const mark=async list=>{await tx(['docs'],'readwrite',t=>{for(const[p,d]of list)if(docs.get(p)===d){d.dirty=0;t.objectStore('docs').put(d,p)}})};
   async function round(){
-    for(;;){
-      const batch=[...docs].filter(([,d])=>d.dirty).slice(0,100),r=await call(await Promise.all(batch.map(([p,d])=>seal(p,d))));
-      if(r.seq<meta.since){meta.since=0;for(const d of docs.values())d.dirty=1;continue} // the server was emptied: send everything again
-      const inc=[];for(const c of r.changes){const{p,v}=await unseal(c),mine=docs.get(p);if(!mine||c.ts>mine.ts)inc.push([p,{v,ts:c.ts}])}
-      const sent=batch.filter(([p,d])=>docs.get(p)?.ts===d.ts&&!inc.some(i=>i[0]===p));
+    for(let tries=0;;){
+      const begun=Date.now(),[s,n]=meta.since||[0,0];
+      // Writes made at the same moment can show up slightly late, so the last seconds are read once more.
+      const got=await cloud.pull(meta.settled||!s?[s,n]:[Math.max(0,s-10),n]);
+      const inc=got.filter(c=>{const mine=docs.get(c.p);return!mine||c.ts>mine.ts}).map(({p,v,ts})=>[p,{v,ts}]);
       if(inc.length)await write(inc,0);
-      if(sent.length){await tx(['docs'],'readwrite',t=>{for(const[p,d]of sent)t.objectStore('docs').put({v:d.v,ts:d.ts,dirty:0},p)});for(const[p,d]of sent)if(docs.get(p).ts===d.ts)docs.get(p).dirty=0}
-      meta.since=r.upto;meta.at=Date.now();await saveMeta();
-      if(!r.more&&![...docs.values()].some(d=>d.dirty))return;
+      const end=got.length?got[got.length-1].at:null;
+      if(end&&(end[0]>s||end[0]===s&&end[1]>n))Object.assign(meta,{since:end,moved:Date.now(),settled:false});
+      else if(begun-(meta.moved||0)>15000)meta.settled=true;
+      meta.at=Date.now();await saveMeta();
+      const todo=[...docs].filter(([,d])=>d.dirty).slice(0,200);if(!todo.length)return;
+      // Another device can be quicker with the same record: then read again and retry.
+      try{await cloud.push(todo.map(([p,d])=>({p,v:d.v,ts:d.ts})))}catch(e){if(e.code==='permission-denied'&&tries++<2)continue;throw e}
+      await mark(todo);
+      if(![...docs.values()].some(d=>d.dirty))return;
     }
   }
+  async function begin(){await load();const u=await cloud.user();if(u?.uid!==meta.uid)throw Object.assign(Error('Sign in again to sync.'),{out:true});await round()}
   function sync(){
-    if(!keys)return Promise.resolve();if(running){again=true;return running}
+    if(!meta.uid)return Promise.resolve();if(running){again=true;return running}
     set('busy');
-    return running=round().then(()=>set('idle'),e=>set(navigator.onLine===false?'offline':'error',e.message)).finally(()=>{running=null;if(again){again=false;sync()}});
+    return running=begin().then(()=>set('idle'),e=>set(navigator.onLine===false?'offline':e.out?'out':'error',say(e))).finally(()=>{running=null;if(again){again=false;sync()}});
   }
-  // Joins a code. The first sync has to work, otherwise nothing is kept.
-  async function join(code){
-    code=cleanCode(code);if(!code)throw Error('That code is not complete.');
-    const old=[meta,keys];meta={since:0,code};keys=await derive(code);
-    const was=[...docs].map(([p,d])=>[p,d.dirty]);for(const d of docs.values())d.dirty=1;
-    try{await round();set('idle')}catch(e){[meta,keys]=old;await saveMeta();for(const[p,x]of was)if(docs.has(p))docs.get(p).dirty=x;set(keys?'idle':'off');throw e}
+  // Signs in and joins this device's budget with the one in the account. The first sync has to work.
+  async function signIn(){
+    let u;try{u=await(cloud||await load()).signIn()}catch(e){if(/popup-closed|cancelled-popup|user-cancelled/.test(e.code))return false;throw Error(say(e))}
+    if(meta.uid){if(u.uid!==meta.uid){await cloud.signOut();throw Error(`This device holds the budget of ${meta.email}. Use that account.`)}await sync();return true}
+    meta={uid:u.uid,email:u.email};for(const d of docs.values())d.dirty=1;
+    try{set('busy');await round();set('idle')}catch(e){meta={};await saveMeta();await cloud.signOut();set('off');throw Error(say(e))}
+    bc?.postMessage('reload');return true;
   }
-  async function leave(){keys=null;meta={since:0};await saveMeta();set('off')}
-  return{canSync:!!API,open,sync,join,leave,newCode,cleanCode,on:f=>listeners.add(f),get code(){return meta.code},get state(){return state},get at(){return meta.at}};
+  // Leaves nothing on this device. Refuses while something here is not in the account yet.
+  async function leave(){
+    await sync();if(state!=='idle'||[...docs.values()].some(d=>d.dirty))throw Error('Not everything is synced yet, so nothing was removed.');
+    meta={};await tx(['docs','meta'],'readwrite',t=>{t.objectStore('docs').clear();t.objectStore('meta').clear()});await cloud.signOut();bc?.postMessage('reload');location.reload();
+  }
+  // Gets the Google window ready before it is needed.
+  const prepare=()=>{if(CONF&&(!meta.uid||state==='out'))load().catch(()=>{})};
+  return{canSync:!!CONF,open,sync,signIn,leave,prepare,on:f=>listeners.add(f),get email(){return meta.uid?meta.email||'Google account':''},get state(){return state}};
 })();

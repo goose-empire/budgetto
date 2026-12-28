@@ -81,7 +81,7 @@ const totals=p=>{const rs=S.by[p];return{left:sum(rs),inn:sum(rs.filter(r=>r.a>0
 function drawList(){
   const p=ui.p,cur=p===last(),ft=isFut(p),np=shiftM(p,1),dl=days(today(),end(p)),T=totals(p),pl=-sum(S.by[p].filter(r=>r.a<0&&(r.pl||r.d>today())));
   $('due').innerHTML=cur&&dl<=3?`<div class="duebar"><span>Salary in? Usually around ${dLab(end(p))}</span><button class="btn" data-act="start">Start ${MN[+np.slice(5)-1]}</button></div>`:'';
-  if(!inClaude&&!S.rows.length&&!S.fut.length)$('due').innerHTML='<div class="duebar"><span>Welcome! Load your backup, or just add your first expense.</span><button class="btn" data-tab="settings">Bring my budget</button></div>';
+  if(!inClaude&&!S.rows.length&&!S.fut.length)$('due').innerHTML='<div class="duebar"><span>Welcome! '+(Store.canSync&&!Store.email?'Sign in to sync your devices, or just add an expense.</span><button class="btn" data-act="signin">Sign in with Google</button>':'Load your backup, or just add your first expense.</span><button class="btn" data-tab="settings">Bring my budget</button>')+'</div>';
   $('sum').innerHTML=`<strong class="${T.left<0?'over':''}">${eur(Math.abs(T.left))}</strong> <span>${ft&&T.left>=0?'left to spend':T.left<0?'overspent':'left'}</span><div class="meter"><i class="${T.left<0?'ov':''}" style="width:${T.inn?Math.min(100,T.out/T.inn*100):0}%"></i></div><p>${e0(T.out)} of ${e0(T.inn)} ${ft?'taken':'spent'}${pl?` · ${e0(pl)} planned`:''}${cur&&dl>0&&T.left>0?` · ${e0(T.left/dl)} a day`:''}${ft?' · '+usualLine(T.left):''}</p>`;
   document.querySelector('.side').hidden=ui.search&&innerWidth<900;$('sbox').hidden=!ui.search;$('sbtn').setAttribute('aria-pressed',ui.search);
   document.querySelector('#qa>label').textContent=ft?`Plan for ${MN[+p.slice(5)-1]}`:'Add an expense';$('qi').placeholder=ft?'car inspection 500':'kaufland 23,40';
@@ -231,21 +231,18 @@ function drawSettings(){
 }
 /* ---------- installed app: sync, install, backup ---------- */
 let installer=null,syncErr='';
-const SY='M5 9a7 7 0 0 1 13-1M19 15a7 7 0 0 1-13 1M18 4v4h-4M6 20v-4h4',PH='M7 3h10v18H7zM11 18h2';
-const syncText=()=>({idle:'Up to date',busy:'Syncing…',offline:'Offline. Syncs when you are back.',error:syncErr})[Store.state];
+const SY='M5 9a7 7 0 0 1 13-1M19 15a7 7 0 0 1-13 1M18 4v4h-4M6 20v-4h4',ME='M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.5-6 8-6s8 2 8 6';
+const syncText=()=>({idle:'Up to date',busy:'Syncing…',offline:'Offline. Syncs when you are back.',error:syncErr,out:'Sign in again to sync.'})[Store.state];
 function drawDevice(){
   if(inClaude)return;
   const line=(act,ic,t,s)=>`<button type="button" class="row" data-act="${act}"><i class="ci" style="--h:var(--acc)">${svg(ic)}</i><span><b>${t}</b><small>${esc(s)}</small></span>${chev}</button>`;
-  const rows=(installer?line('install','M12 4v11M7 11l5 5 5-5M4 20h16','Install budgetto','On your home screen or dock'):'')+(!Store.canSync?'':Store.code?line('sync',SY,'Sync',syncText())+line('pair',PH,'Add another device','Scan a code'):line('syncon',SY,'Turn on sync','Phone and PC, encrypted')+line('joinform',PH,'Connect to my other device','With its code'));
+  const rows=(installer?line('install','M12 4v11M7 11l5 5 5-5M4 20h16','Install budgetto','On your home screen or dock'):'')+(!Store.canSync?'':Store.email?line(Store.state==='out'?'signin':'sync',SY,'Sync',syncText())+line('account',ME,'Account',Store.email):line('signin',ME,'Sign in with Google','Syncs phone and PC'));
   $('devrows').innerHTML=rows;$('device').hidden=!rows;
 }
-const pairLink=()=>location.origin+location.pathname+'#sync='+Store.code;
-async function pairSheet(){
-  if(!window.qrcode)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='qrcode.js';s.onload=ok;s.onerror=no;document.head.append(s)});
-  const q=qrcode(0,'M');q.addData(pairLink());q.make();const n=q.getModuleCount();let d='';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))d+=`M${x} ${y}h1v1h-1z`;
-  open({k:'pair'},head('Add another device')+`<svg class="qr" viewBox="-3 -3 ${n+6} ${n+6}" role="img" aria-label="Code to scan"><path d="${d}"/></svg><p class="mut">Scan with the other device, or type this code there:</p><p class="code">${Store.code.match(/.{1,5}/g).join(' ')}</p><p class="mut">Keep it private. It opens your budget, and it is the only key.</p><div class="act"><button type="button" class="btn sec" data-act="copycode">Copy code</button><button type="button" class="btn sec" data-act="syncoff">Turn off here</button><button type="button" class="btn" data-act="close">Done</button></div>`);
+const accountForm=()=>open({k:'account'},head('Account')+`<p>${esc(Store.email)}</p><p class="mut">Signing out removes the budget from this device. It stays in your account.</p><p class="err" id="err" role="alert"></p><div class="act"><button type="button" class="btn sec" data-act="signout">Sign out</button><button type="button" class="btn" data-act="close">Done</button></div>`);
+async function signIn(b){
+  b.disabled=true;try{if(await Store.signIn()){ui.p=null;build();go('list');toast('Signed in. Your budget syncs now.')}}catch(e){toast(e.message)}finally{b.disabled=false}
 }
-const joinForm=c=>open({k:'join'},head('Connect to my other device')+`<label class="fl">Code from the other device<input id="fl" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(c||'')}"></label><p class="mut">Only use a code you made yourself. Both budgets are combined.</p>`+foot('Connect'));
 const saveFile=(name,type,data)=>{const u=URL.createObjectURL(new Blob([data],{type})),l=document.createElement('a');l.href=u;l.download=name;l.click();setTimeout(()=>URL.revokeObjectURL(u),5000)};
 async function deliver(filename,type,data){
   if(!inClaude)return saveFile(filename,type,data);
@@ -443,7 +440,6 @@ async function submit(){
     toast(on?`${n}: ${d.of} parts of ${eur(Math.abs(partOf(v.tot,d.of,1)))}`:`${n} ${eur(v.a,1)} ${old?'saved':'added'}`,undo);
   }
   if(d.k==='cat'||d.k==='est'){const id=d.k==='est'?'everyday':lid(d.c),old=raw.limits.find(x=>x.id===id),s=$('fl').value.trim(),v=s===''?null:parseAmount(s);if(v!==null&&!(v>=0))return E('Enter the limit as a number.');if(v===null){if(old)await db.doc('limits/'+id).delete()}else await put('limits/'+id,{v});shut();toast(d.k==='est'?'Forecast updated':'Limit saved')}
-  if(d.k==='join'){const c=Store.cleanCode($('fl').value);if(!c)return E('The code has 26 letters and digits.');try{await Store.join(c)}catch(e){return E(e.message)}shut();ui.p=null;build();go('list');toast('Connected')}
   if(d.k==='payday'){const n=+$('fl').value;await saveConf({day:n===24?null:n});shut();toast('Salary day saved')}
   if(d.k==='salary'){const s=$('fl').value.trim(),v=s?parseAmount(s):null;if(v!==null&&!(v>0))return E('Enter the salary as a number.');await saveConf({salary:v});shut();toast('Salary saved')}
   if(d.k==='trips'){const n=$('fn').value.trim();if(!n)return E('Give the trip a name.');await setTrip(n,false);shut();toast(`${n} is open`)}
@@ -507,10 +503,8 @@ document.addEventListener('click',e=>{
   if(a==='qlater'){const x=place(quickRows()[0]);ui.quick.d=x.pl?today():undefined;ui.quick.m=x.pl?undefined:shiftM(last(),1);drawQuick()}
   if(D.paid)busy(b,async()=>{const r=all().find(x=>x.id===D.paid),{pl,...v}=clean(r),undo=await commit([[r.id,{...v,d:today(),p:per(today())}]]);toast(`${r.n} ${eur(r.a,1)} paid today`,undo)});
   if(a==='install'&&installer){const i=installer;installer=null;i.prompt();drawDevice()}
-  if(a==='backup')backup();if(a==='joinform')joinForm();if(a==='pair')pairSheet().catch(fail);if(a==='sync')Store.sync();
-  if(a==='syncon')busy(b,async()=>{try{await Store.join(Store.newCode())}catch(e){return toast(e.message)}drawDevice();await pairSheet()});
-  if(a==='syncoff'){shut();busy(null,()=>Store.leave()).then(()=>toast('Sync is off. Your data stays on this device.'))}
-  if(a==='copycode')navigator.clipboard.writeText(Store.code).then(()=>toast('Copied'),()=>toast('Copying is blocked here'));
+  if(a==='backup')backup();if(a==='signin')signIn(b);if(a==='account')accountForm();if(a==='sync')Store.sync();
+  if(a==='signout'){b.disabled=true;Store.leave().catch(e=>{b.disabled=false;if($('err'))$('err').textContent=e.message;else toast(e.message)})}
   if(a==='est')estSheet();if(a==='payday')dayForm();if(a==='salary')salaryForm();
   if(D.settheme){setTheme(D.settheme);for(const x of $('themes').children)x.setAttribute('aria-pressed',x===b);busy(null,()=>saveConf({theme:D.settheme}))}
   if(a==='qtrip'){ui.quick.trip=ui.quick.trip===false?undefined:false;drawQuick()}
@@ -549,12 +543,11 @@ function restore(){
 }
 
 let shown=false;
-// Shortcuts from the home screen icon, and the link inside a scanned code.
+// Shortcuts from the home screen icon.
 function arrive(){
-  if(inClaude)return;const q=new URLSearchParams(location.search),m=/^#sync=(.+)$/.exec(location.hash);
-  if(m||location.search)history.replaceState(null,'',location.pathname);
+  if(inClaude)return;const q=new URLSearchParams(location.search);
+  if(location.search)history.replaceState(null,'',location.pathname);
   if(TABS.includes(q.get('tab')))go(q.get('tab'));if(q.has('add'))focusQuick();
-  if(m){const c=Store.cleanCode(decodeURIComponent(m[1]));if(c&&Store.canSync&&c!==Store.code)joinForm(c)}
 }
 (async()=>{
   const no=m=>{if(!shown)$('status').textContent=m};
@@ -568,7 +561,7 @@ function arrive(){
     // An unconfirmed empty copy is not proof that nothing is stored.
     if(!raw.history.length&&!raw.tx.length&&!(fresh.history&&fresh.tx))return;
     clearTimeout(timer);build();
-    if(!shown){shown=true;$('status').hidden=true;$('app').hidden=false;$('plus').hidden=false;go('list');restore();arrive()}else if(!(ui.tab==='settings'&&(bank||ui.busy)))draw();
+    if(!shown){shown=true;$('status').hidden=true;$('app').hidden=false;$('plus').hidden=false;go('list');restore();arrive();if(!inClaude)Store.prepare()}else if(!(ui.tab==='settings'&&(bank||ui.busy)))draw();
     if(c==='tx'&&raw.tx.length===1000)toast('This prototype shows at most 1,000 new entries. Export your data and ask for more room.');
   },e=>{clearTimeout(timer);shown?toast('Live updates stopped. Reopen the page.'):no('Your budget could not be loaded. Reopen the page to try again.')});
 })();

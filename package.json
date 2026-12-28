@@ -4,13 +4,14 @@
   "private": true,
   "scripts": {
     "build": "node scripts/build.js",
-    "dev": "BUDGETTO_SYNC=http://localhost:8788/sync node scripts/build.js && node scripts/dev.js",
-    "test": "node --test tests/core.test.js tests/server.test.js",
-    "test:browser": "BUDGETTO_SYNC=http://localhost:8789/sync node scripts/build.js && node tests/browser.js",
-    "deploy:sync": "wrangler deploy"
+    "dev": "BUDGETTO_TEST=1 node scripts/build.js && firebase emulators:exec --project demo-budgetto --only auth,firestore \"node scripts/dev.js\"",
+    "test": "node --test tests/core.test.js",
+    "test:browser": "BUDGETTO_TEST=1 node scripts/build.js && firebase emulators:exec --project demo-budgetto --only auth,firestore \"node tests/browser.js\""
   },
   "devDependencies": {
-    "playwright": "^1.56.0",
-    "wrangler": "^4.148.0"
+    "esbuild": "^0.28.0",
+    "firebase": "^13.5.1",
+    "firebase-tools": "^16.0.1",
+    "playwright": "^1.56.0"
   }
 }

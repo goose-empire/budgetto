@@ -5,14 +5,15 @@
 A budget that runs from salary to salary. An installable app for phone and PC that works offline.
 
 - `app/` the app itself: plain HTML, CSS and JavaScript, no framework
-- `worker/` the small server: optional, syncs devices
+- `cloud/` Google sign-in and sync through Firebase, optional
+- `firestore.rules` who may read and write: only the owner of a budget
 - `scripts/` build, local server, icons
 - `tests/` checks, all with made-up numbers
 
 ## Run it here
 
     npm install
-    npm run dev            # http://localhost:8787/budgetto/, with sync
+    npm run dev            # http://localhost:8787/budgetto/, with a local Firebase (needs Java 25)
     npm test
     npm run test:browser   # needs: npx playwright install chromium
 
@@ -22,14 +23,18 @@ GitHub Pages serves it at https://tiroshko.com/budgetto/. Every push to `main` i
 
 Once, in the repository: Settings > Pages, set Source to "GitHub Actions" and the custom domain to `tiroshko.com`. Pages needs a public repository, or GitHub Pro for a private one. The domain's records point to GitHub. Code and site are public and hold only the app, never any numbers.
 
-## Sync server
+## Sign-in and sync
 
-Optional, on a free Cloudflare account: `npx wrangler login`, then `npm run deploy:sync`. Put the address it prints, plus `/sync`, into `budgetto.config.json` and push. Then turn on sync in the app: the server accepts one budget (`MAX_SPACES`), and the first one takes the place.
+Uses Firebase on its free plan: Authentication with Google, and Cloud Firestore. In the Firebase console:
+
+1. Project settings > Your apps: add a web app and copy its config into `firebase` in `budgetto.config.json`. The config is public by design. Access is decided by the rules, not by the key.
+2. Authentication: enable Google, and add `tiroshko.com` to the authorized domains.
+3. Firestore: create the database in production mode and publish `firestore.rules`. After changing that file, publish it there again.
 
 ## Data
 
-Everything is stored on the device. With sync on, records are encrypted on the device with a key made from the sync code. The server stores only unreadable blobs and cannot recover a lost code. "Save a backup" in Settings writes everything to one readable file, so keep that file private. Never commit it.
+Everything is stored on the device and works offline. After signing in, the records are also kept in Firestore, readable only by that Google account and by whoever manages the Firebase project. Signing out removes them from the device. "Save a backup" in Settings writes everything to one readable file, so keep that file private. Never commit it.
 
 ## Fonts and libraries
 
-Martian Mono (SIL Open Font License, `app/fonts/OFL.txt`), qrcode-generator by Kazuhiko Arase (MIT, `app/qrcode.js`).
+Martian Mono (SIL Open Font License, `app/fonts/OFL.txt`), Firebase JavaScript SDK (Apache 2.0).

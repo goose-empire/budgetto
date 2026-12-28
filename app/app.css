@@ -149,5 +149,4 @@ dialog[open]{animation:sheet .28s var(--ease)}dialog[open]::backdrop{animation:f
 #sum strong{display:inline-block;transform-origin:left center}
 #qgo{position:relative}#qgo.done{background:var(--good);color:transparent}#qgo.done::after{content:"";position:absolute;left:50%;top:50%;width:8px;height:16px;margin:-11px 0 0 -4px;border:solid #10141a;border-width:0 3px 3px 0;rotate:45deg;animation:pop .3s var(--ease)}
 /* Installed app */
-.qr{width:min(240px,100%);height:auto;justify-self:center;background:#fff;border-radius:var(--r2);stroke:none;fill:#000}.code{font-size:var(--t2);font-weight:600;text-align:center;user-select:all;overflow-wrap:anywhere}
-@media(display-mode:standalone){body{overscroll-behavior-y:none;-webkit-user-select:none;user-select:none}input,.code{-webkit-user-select:text;user-select:text}}
+@media(display-mode:standalone){body{overscroll-behavior-y:none;-webkit-user-select:none;user-select:none}input{-webkit-user-select:text;user-select:text}}
