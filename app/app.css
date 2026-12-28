@@ -27,7 +27,9 @@ nav{display:flex;gap:4px;flex:1}nav button{display:flex;align-items:center;gap:8
 nav [aria-current],nav [aria-current]:hover{color:var(--acc);font-weight:600}
 main>section,#mbar{max-width:1152px;margin:0 auto;padding:0 16px}
 #mbar{display:flex;align-items:center;gap:4px;position:sticky;top:0;z-index:4;background:var(--bg);padding-block:16px 2px}#mbar:not([hidden])~section{padding-top:14px}
-#mname{font-size:var(--t3);font-weight:600;letter-spacing:-.03em;min-height:44px;padding:0 4px;line-height:1.25}#mname small{display:block;margin-top:4px}
+/* One width for every month, so the arrows stay under the finger. */
+#mname{flex:0 1 248px;min-width:0;text-align:center;white-space:nowrap;font-size:var(--t3);font-weight:600;letter-spacing:-.03em;min-height:44px;line-height:1.25}#mname small{display:block;margin-top:4px;overflow:hidden;text-overflow:ellipsis}#sbtn[hidden]{display:grid!important;visibility:hidden}
+@media(max-width:389px){#mbar{gap:0}#mname small{font-stretch:87.5%;margin-inline:-6px}}@media(max-width:349px){#mname small{font-stretch:75%}}
 #sbtn{margin-left:auto}
 .ic{width:44px;height:44px;display:grid;place-items:center;border-radius:var(--r2);flex:none}.ic:disabled{opacity:.25;cursor:default}.ic:hover:enabled{background:var(--up)}
 

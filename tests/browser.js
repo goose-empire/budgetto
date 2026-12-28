@@ -28,6 +28,8 @@ const demo={app:'budgetto',version:1,docs:{'history/2026-11':{rows:[{id:'h1',n:'
   const P=pc.p,form=async t=>{await P.click('nav [data-tab=list]');await P.fill('#qi',t);await P.click('[data-act=qmore]');await P.waitForSelector('#dlg[open] #fk')};
   await form('chair 40');const bx=await P.locator('#fn').boundingBox();await P.mouse.move(bx.x+60,bx.y+20);await P.mouse.down();await P.mouse.move(20,400);await P.mouse.up();A(await P.isVisible('#fn')&&!await P.isVisible('#ask'),'dragging out keeps the form');
   await P.fill('#fn','Table');await P.mouse.click(20,400);A(await P.isVisible('#ask'),'click outside asks');await P.keyboard.press('Escape');await P.click('#f [data-act=close]');await P.click('[data-act=discard]');
+  // the month arrows keep their place whatever the month is called
+  await P.click('nav [data-tab=list]');const xs=new Set(),ax=async()=>xs.add(Math.round((await P.locator('[data-step="1"]').boundingBox()).x));await ax();for(let i=0;i<3;i++){await P.click('[data-step="1"]');await ax()}for(let i=0;i<3;i++)await P.click('[data-step="-1"]');A(xs.size===1,'the next-month arrow stays in place '+[...xs]);
   // Chrome's fill bar comes with every text <input>, so there are none; Enter still works and nothing breaks onto a second line
   const plain=()=>P.evaluate(()=>[...document.querySelectorAll('#qa input,#f input')].filter(i=>i.type==='text').length);
   const was=P.viewportSize();await P.setViewportSize({width:390,height:844});
