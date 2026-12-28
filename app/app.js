@@ -239,8 +239,8 @@ function drawChart(){
 /* ---------- settings ---------- */
 function drawSettings(){
   $('themes').innerHTML=THEMES.map(([k,n])=>`<button type="button" class="th" data-theme="${k}" data-settheme="${k}" aria-pressed="${k===(conf().theme||'mono')}"><i></i><u>${['--acc','--mid','--good','--over'].map(c=>`<s style="--c:var(${c})"></s>`).join('')}</u>${n}</button>`).join('');
-  const line=(act,t,s,v)=>`<button type="button" class="row" data-act="${act}"><span><b>${t}</b><small>${s}</small></span><em>${v}</em>${chev}</button>`;
-  $('srows').innerHTML=line('payday','Salary day','A new month usually starts here',(conf().day||24)+'th'.replace('th',{1:'st',2:'nd',3:'rd'}[(conf().day||24)%10]||'th'))+line('salary','Salary',conf().salary?'Set by you':'From your last salary',e0(salary()))+line('est','Usual spending',raw.limits.some(l=>l.id==='everyday')?'Set by you':'From your last 6 months',e0(everyday()));
+  const line=(act,t,s,v)=>`<button type="button" class="row" data-act="${act}"><span><b>${t}</b>${s&&`<small>${s}</small>`}</span><em>${v}</em>${chev}</button>`;
+  $('srows').innerHTML=line('payday','Salary day','',(conf().day||24)+'th'.replace('th',{1:'st',2:'nd',3:'rd'}[(conf().day||24)%10]||'th'))+line('salary','Salary',conf().salary?'Set by you':'From your last salary',e0(salary()))+line('est','Usual spending',raw.limits.some(l=>l.id==='everyday')?'Set by you':'From your last 6 months',e0(everyday()));
   $('shotbox').hidden=!inClaude;drawDevice();
   drawImport();
 }
