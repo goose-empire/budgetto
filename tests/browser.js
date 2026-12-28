@@ -11,7 +11,8 @@ const demo={app:'budgetto',version:1,docs:{'history/2026-11':{rows:[{id:'h1',n:'
   const pc=await device(1280,860),ph=await device(390,844);
   await pc.p.goto(U);await pc.p.waitForSelector('#app:not([hidden])');A((await pc.p.textContent('#due')).includes('Welcome'),'first start');await pc.shot('welcome');
   await pc.p.click('nav [data-tab=settings]');A(await pc.p.isHidden('#shotbox'),'screenshot reading only inside Claude');
-  await pc.p.setInputFiles('#restore',{name:'b.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(demo))});await pc.p.waitForSelector('#v-list:not([hidden])');A((await pc.sum()).includes('1,600.00'),'backup loaded');
+  await pc.p.setInputFiles('#file',{name:'budget.csv',mimeType:'text/csv',buffer:Buffer.from('\uFEFF"Month","Date","Type","Position","Amount"\n"2026-12","","Expense","Rent","-900.00"')});await pc.p.waitForFunction(()=>document.querySelector('#review').textContent.includes('Save a backup'));A(true,'own CSV export is explained');
+  await pc.p.setInputFiles('#file',{name:'b.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(demo))});await pc.p.waitForSelector('#v-list:not([hidden])');A((await pc.sum()).includes('1,600.00'),'backup loaded');
   await pc.add('lidl 10');A((await pc.sum()).includes('1,590.00'),'expense saved');
   await pc.p.reload();await pc.p.waitForSelector('#app:not([hidden])');A((await pc.sum()).includes('1,590.00'),'kept after reload');
   A(await pc.p.evaluate(async()=>(await fetch('manifest.webmanifest')).ok&&!!(await navigator.serviceWorker.ready).active),'manifest and offline worker');

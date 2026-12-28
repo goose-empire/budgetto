@@ -249,8 +249,10 @@ async function deliver(filename,type,data){
   try{await dl.save({filename,data})}catch(e){if(e.code!=='declined')toast('The file was not saved.')}
 }
 function backup(){const docs={};for(const c in raw)for(const{id,...v}of raw[c])docs[c+'/'+id]=v;return deliver('budgetto-backup.json','application/json',JSON.stringify({app:'budgetto',version:1,saved:today(),docs}))}
+// People mix the files up, so each picker knows the others.
+const isBackup=t=>/^\s*\{/.test(t)&&t.includes('budgetto'),isExport=t=>/^\uFEFF?"?Month"?,"?Date"?,"?Type"?,/.test(t),NOEXPORT='This CSV is only for Google Sheets or Excel. To move your budget, use "Save a backup", then "Load a backup".';
 async function restoreFile(f){
-  $('restore').value='';if(!f)return;let b;try{b=JSON.parse(await f.text())}catch{}
+  $('restore').value='';if(!f)return;const t=await f.text();if(isExport(t))return toast(NOEXPORT);if(!isBackup(t)&&/^[^\n]*[,;]/.test(t))return readFile(f);let b;try{b=JSON.parse(t)}catch{}
   const w=Object.entries(b?.app==='budgetto'&&b.docs||{}).filter(([p,v])=>/^[a-z]+\/[^/]+$/.test(p)&&p.split('/')[0]in raw&&v&&typeof v==='object');
   if(!w.length)return toast('This is not a budgetto backup.');
   let n=0;try{for(const[p,v]of w){await put(p,v);if(++n%10===0)toast(`Loading ${n} of ${w.length}`)}ui.p=null;build();go('list');toast('Backup loaded')}catch(e){toast(`Stopped at ${n} of ${w.length}. Load it again to finish.`)}
@@ -306,7 +308,7 @@ function sample(){
 }
 async function readFile(f){
   if(!f)return;ui.err='';
-  try{let t=await f.text();if(t.includes('\uFFFD'))t=new TextDecoder('windows-1252').decode(await f.arrayBuffer());const r=readN26(t);if(!r.rows.length)throw Error('No transactions found in this file.');analyse(r.rows,{name:f.name,bad:r.bad});drawImport();scrollTo(0,0)}
+  try{let t=await f.text();if(t.includes('\uFFFD'))t=new TextDecoder('windows-1252').decode(await f.arrayBuffer());if(isBackup(t)){$('file').value='';return restoreFile(f)}if(isExport(t))throw Error(NOEXPORT);const r=readN26(t);if(!r.rows.length)throw Error('No transactions found in this file.');analyse(r.rows,{name:f.name,bad:r.bad});drawImport();scrollTo(0,0)}
   catch(e){bank=null;ui.err=e.message;drawImport()}
   $('file').value='';
 }
