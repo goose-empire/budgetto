@@ -28,6 +28,12 @@ const demo={app:'budgetto',version:1,docs:{'history/2026-11':{rows:[{id:'h1',n:'
   const P=pc.p,form=async t=>{await P.click('nav [data-tab=list]');await P.fill('#qi',t);await P.click('[data-act=qmore]');await P.waitForSelector('#dlg[open] #fk')};
   await form('chair 40');const bx=await P.locator('#fn').boundingBox();await P.mouse.move(bx.x+60,bx.y+20);await P.mouse.down();await P.mouse.move(20,400);await P.mouse.up();A(await P.isVisible('#fn')&&!await P.isVisible('#ask'),'dragging out keeps the form');
   await P.fill('#fn','Table');await P.mouse.click(20,400);A(await P.isVisible('#ask'),'click outside asks');await P.keyboard.press('Escape');await P.click('#f [data-act=close]');await P.click('[data-act=discard]');
+  // Chrome's fill bar comes with every text <input>, so there are none; Enter still works and nothing breaks onto a second line
+  const plain=()=>P.evaluate(()=>[...document.querySelectorAll('#qa input,#f input')].filter(i=>i.type==='text').length);
+  const was=P.viewportSize();await P.setViewportSize({width:390,height:844});
+  await form('lamp 40');A(await plain()===0,'no text inputs');await P.focus('#fn');await P.keyboard.press('Enter');A(await P.evaluate(()=>document.activeElement.id==='fa'&&document.querySelector('#dlg').open),'Enter goes to the amount on a phone');
+  await P.fill('#fn','two\nlines');A(await P.inputValue('#fn')==='two lines','one line only');await P.click('#f [data-act=close]');await P.click('[data-act=discard]');
+  await P.fill('#qi','lamp');await P.focus('#qi');await P.keyboard.press('Enter');A(await P.inputValue('#qi')==='lamp','Enter without an amount does nothing');await P.fill('#qi','');await P.setViewportSize(was);
   await form('chair 40');await P.keyboard.press('Escape');A(!await P.isVisible('#fn'),'nothing typed, closes at once');
   // notes grow to five lines, a sign switches the direction
   await form('chair 40');const hgt=()=>P.evaluate(()=>document.querySelector('#fk').offsetHeight),h0=await hgt();await P.fill('#fk','a\nb\nc');const h3=await hgt();await P.fill('#fk','a\nb\nc\nd\ne\nf\ng\nh');const h8=await hgt();A(h0===48&&h3>90&&h8<=146&&h8>h3,'notes grow to five lines '+[h0,h3,h8]);
