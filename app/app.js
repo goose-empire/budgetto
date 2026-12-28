@@ -511,7 +511,7 @@ document.addEventListener('click',e=>{
   if(a==='qmore'){const r=quickRows()[0];txForm(null,quickDoc({...r,a:r.a||0},true))}
   if(a==='qlater'){const x=place(quickRows()[0]);ui.quick.d=x.pl?today():undefined;ui.quick.m=x.pl?undefined:shiftM(last(),1);drawQuick()}
   if(D.tick)busy(null,async()=>{
-    const r=all().find(x=>x.id===D.tick),on=!charged(r);ui.tick=on?{id:r.id,at:Date.now()}:null;
+    const r=all().find(x=>x.id===D.tick),on=b.getAttribute('aria-pressed')!=='true';ui.tick=on?{id:r.id,at:Date.now()}:null;
     // Shown at once, saved right after.
     b.style.setProperty('--t','0ms');b.classList.toggle('pop',on);b.setAttribute('aria-pressed',on);b.parentElement.classList.toggle('done',on);if(on)navigator.vibrate?.(10);
     try{await put('tx/'+r.id,{...clean(r),ok:on})}catch(e){ui.tick=null;draw();throw e}
