@@ -110,11 +110,14 @@ function drawRows(){
   if(!ft)h+=chap('daily','daily','Daily',`${dly.length} expense${dly.length===1?'':'s'}`,dly,dailyBody);
   for(const t of opens){const v=tripped.filter(r=>tid(r.t)===tid(t.n));if(!v.length&&ui.p!==last())continue;const k='trip:'+t.n;ui.open[k]??=true;
     h+=chap(k,'trip',t.n,`Open trip, ${eur(-sum(t.rows))} in total`,v,()=>(v.map(r=>rowHTML(r)).join('')||'<p class="empty">Nothing yet</p>')+`<button class="btn sec wide" data-closetrip="${esc(t.n)}">Close trip</button>`)}
-  if(ins.length)h+=chap('inst','inst','Instalments',`${ins.length} ${ft?'in '+MN[+ui.p.slice(5)-1]:'this month'}`,ins,()=>ins.map(r=>rowHTML(r)).join(''));
-  // Fixed costs get a check once they are charged: in the running month, and in older ones where checks were used.
-  const due=fx.filter(r=>r.a<0&&!r.v),chk=!ft&&due.length>0&&(ui.p===last()||due.some(r=>r.ok)),nok=due.filter(charged).length;
-  const fixedBody=()=>fx.map(r=>chk&&due.includes(r)?`<div class="prow ${charged(r)?'done':''}">${rowHTML(r)}<button class="tick ${ui.ticked===r.id?'pop':''}" data-tick="${esc(r.id)}" aria-pressed="${charged(r)}" aria-label="${esc(r.n)} charged"><i>${svg('M6 12.5l4 4 8-9')}</i></button></div>`:rowHTML(r)).join('');
-  if(fx.length)h+=chap('fixed','fixed','Salary and fixed costs',chk?nok===due.length?'All charged':`${nok} of ${due.length} charged`:`${fx.length} entries`,fx,fixedBody);
+  // Fixed costs and instalments get a check once they are charged: in the running month, and in older ones where checks were used.
+  const ticks=(k,icon,title,rs,sub)=>{
+    if(!rs.length)return;const due=rs.filter(r=>r.a<0&&!r.v),chk=!ft&&due.length>0&&(ui.p===last()||due.some(r=>r.ok)),n=due.filter(charged).length,since=ui.tick?Date.now()-ui.tick.at:1e4;
+    const tick=r=>`<div class="prow ${charged(r)?'done':''}">${rowHTML(r)}<button class="tick ${ui.tick?.id===r.id&&since<900?'pop':''}" style="--t:${-since}ms" data-tick="${esc(r.id)}" aria-pressed="${charged(r)}" aria-label="${esc(r.n)} charged"><i>${svg('M6 12.5l4 4 8-9')}</i></button></div>`;
+    h+=chap(k,icon,title,chk?n===due.length?`<span class="allok ${since<1200&&due.some(r=>r.id===ui.tick.id)?'pop':''}" style="--t:${-since}ms">All charged</span>`:`${n} of ${due.length} charged`:sub,rs,()=>rs.map(r=>chk&&due.includes(r)?tick(r):rowHTML(r)).join(''));
+  };
+  ticks('inst','inst','Instalments',ins,`${ins.length} ${ft?'in '+MN[+ui.p.slice(5)-1]:'this month'}`);
+  ticks('fixed','fixed','Salary and fixed costs',fx,`${fx.length} entries`);
   const cn=new Set(closed.map(r=>tid(r.t))).size;
   h+=`<div class="foot"><span>${cn?`Plus ${cn} closed trip${cn>1?'s':''}: ${eur(sum(closed),1)}`:''}</span><button class="link" data-act="trips">All trips</button></div>`;
   $('list').innerHTML=h;
@@ -377,14 +380,14 @@ const tripPick=t=>{const op=S.trips.filter(x=>x.open),cl=S.trips.filter(x=>!x.op
 function txForm(r,pre){
   const e={a:0,n:'',c:'',k:'',t:'',d:today(),...(r||pre)},inc=e.a>0,x=r&&instOf(r),of=x?.of||3,useTot=!x||!!x.tot;
   open({k:'tx',id:r?.id,touched:!!r||!!pre?.c,of,part:x?.i||1},head(r?'Edit':'Add')+`<div class="seg"><label><input type="radio" name="ty" id="tye" value="-1" ${inc?'':'checked'}><span>Expense</span></label><label><input type="radio" name="ty" id="tyi" value="1" ${inc?'checked':''}><span>Money in</span></label></div>
-  <label class="fl"><span id="fal">Amount</span><span class="eu"><input id="fa" class="amt" inputmode="decimal" autocomplete="off" placeholder="0.00" value="${e.a?plain(x?.tot||e.a):''}"></span></label>
   <label class="fl">What<input id="fn" autocomplete="off" value="${esc(e.n)}" placeholder="Kaufland"></label>
+  <label class="fl"><span id="fal">Amount</span><span class="eu"><input id="fa" class="amt" inputmode="decimal" autocomplete="off" placeholder="0.00" value="${e.a?plain(x?.tot||e.a):''}"></span></label>
   ${chips(e.c)}
   ${e.pl?`<div class="two"><label class="fl">Planned for<select id="fm">${[...new Set([...Array.from({length:25},(_,i)=>shiftM(last(),i)),e.p])].sort().map(m=>`<option value="${m}" ${m===e.p?'selected':''}>${mShort(m)} ${m.slice(0,4)}</option>`).join('')}</select></label>`:''}<label class="fl">${e.pl?'Day, once paid':'Date'}<input type="date" id="fd" value="${esc(e.d||'')}"></label>${e.pl?'</div>':''}${tripPick(e.t)}
   <label class="fl">Note<input id="fk" autocomplete="off" value="${esc(r?noteOf(r):e.k)}"></label>
   <div class="box"><label class="sw"><span><b>Instalments</b></span><input type="checkbox" id="fsw" ${x||pre?.inst?'checked':''}></label>
   <div id="fi"><div class="seg"><label><input type="radio" name="im" id="imt" value="t" ${useTot?'checked':''}><span>Total</span></label><label><input type="radio" name="im" id="imp1" value="m" ${useTot?'':'checked'}><span>Monthly</span></label></div><div class="step"><button type="button" data-of="-1" aria-label="Fewer months">−</button><span id="fof" aria-live="polite"></span><button type="button" data-of="1" aria-label="More months">+</button></div><div class="wrap">${[3,6,10,12,24].map(n=>`<button type="button" class="chip" data-ofs="${n}" aria-label="${n} months">${n}</button>`).join('')}</div><p id="fip"></p></div></div><p class="mut" id="goes"></p>${foot(r?'Save':'Add',!!r)}`);
-  goes();inst();if(!r&&!e.a)$('fa').focus();
+  goes();inst();if(!r&&!e.n)$('fn').focus();else if(!e.a)$('fa').focus();
 }
 const formP=()=>{const d=$('fd').value,r=ui.dlg.id&&all().find(x=>x.id===ui.dlg.id);return d&&!(r?.keep&&r.d===d)?per(d):$('fm')?.value||(r?r.p:last())};
 function goes(){if(ui.dlg?.k==='tx')$('goes').textContent=`Counts in ${mName(formP())}.`}
@@ -397,9 +400,9 @@ function inst(){
 function suggest(){if(ui.dlg.touched)return;const q=$('fn').value;if(norm(q).length>1)pick(S.guess(q).c)}
 function fixedForm(r){
   const L=last(),from=r?r.from||'':L,first=[shiftM(L,-6),S.ids[0]].sort()[1],mo=(s,n)=>Array.from({length:n},(_,i)=>shiftM(s,i)),op=(l,v)=>[...new Set([...l,v].filter(Boolean))].sort().map(m=>`<option value="${m}" ${m===v?'selected':''}>${mShort(m)} ${m.slice(0,4)}</option>`).join('');
-  open({k:'fixed',id:r?.id},head(r?'Edit fixed cost':'New fixed cost')+amount(r?.a||0)+`<label class="fl">What<input id="fn" autocomplete="off" value="${esc(r?.n||'')}" placeholder="HBO"></label><div class="two"><label class="fl">First month<select id="ffrom">${r&&!r.from?'<option value="">Running</option>':''}${op(mo(first,monthsBetween(first,L)+25),from)}</select></label><label class="fl">Last month<select id="fto"><option value="">No end</option>${op(mo(L,61),r?.to)}</select></label></div>${chips(r?.c)}${r?'<p class="mut">A new amount applies from next month.</p>':''}`+foot(r?'Save':'Add',!!r));
+  open({k:'fixed',id:r?.id},head(r?'Edit fixed cost':'New fixed cost')+`<label class="fl">What<input id="fn" autocomplete="off" value="${esc(r?.n||'')}" placeholder="HBO"></label>${amount(r?.a||0)}<div class="two"><label class="fl">First month<select id="ffrom">${r&&!r.from?'<option value="">Running</option>':''}${op(mo(first,monthsBetween(first,L)+25),from)}</select></label><label class="fl">Last month<select id="fto"><option value="">No end</option>${op(mo(L,61),r?.to)}</select></label></div>${chips(r?.c)}${r?'<p class="mut">A new amount applies from next month.</p>':''}`+foot(r?'Save':'Add',!!r));
 }
-function debtForm(r){const pos=r&&r.a>0;open({k:'debt',id:r?.id},head('Family debt')+`<div class="seg"><label><input type="radio" name="ty" id="tye" value="-1" ${pos?'':'checked'}><span>I borrowed</span></label><label><input type="radio" name="ty" id="tyi" value="1" ${pos?'checked':''}><span>I paid back</span></label></div>${amount(r?.a||0)}<label class="fl">For what<input id="fn" autocomplete="off" value="${esc(r?.n||'')}"></label><p class="mut">Not counted in the month.</p>`+foot('Save',!!r))}
+function debtForm(r){const pos=r&&r.a>0;open({k:'debt',id:r?.id},head('Family debt')+`<div class="seg"><label><input type="radio" name="ty" id="tye" value="-1" ${pos?'':'checked'}><span>I borrowed</span></label><label><input type="radio" name="ty" id="tyi" value="1" ${pos?'checked':''}><span>I paid back</span></label></div><label class="fl">For what<input id="fn" autocomplete="off" value="${esc(r?.n||'')}"></label>${amount(r?.a||0)}<p class="mut">Not counted in the month.</p>`+foot('Save',!!r))}
 function dateForm(){const p=ui.p;open({k:'dates',p},head(mName(p))+`<label class="fl">Salary arrived on<input type="date" id="fd" value="${startOf(p,S.starts)}"></label><p class="mut">Expenses from this day count in ${MN[+p.slice(5)-1]}.</p>`+foot('Save'))}
 function startForm(){
   const np=shiftM(last(),1),pl=plannedRows(np,raw.fixed,S.by[last()]);
@@ -440,7 +443,7 @@ async function submit(){
     // Months that already exist get their part now; later ones when they start.
     if(on||was){const g=on?v.g:was.g;S.ids.filter(p=>p>v.p).forEach(p=>{
       const ex=S.by[p].find(r=>r.id!==id&&instOf(r)?.g===g),nx=on?nextPart({...v,p:v.p},p,monthsBetween(v.p,p)):null;
-      if(nx){const{id:nid,...x}=nx;w.push([ex?.id||nid,{...x,d:ex?.d||null,...(ex?.b?{b:ex.b,keep:true}:{}),ts:Date.now()}])}else if(ex)w.push([ex.id,null])})}
+      if(nx){const{id:nid,...x}=nx;w.push([ex?.id||nid,{...x,d:ex?.d||null,...(ex?.b?{b:ex.b,keep:true}:{}),...(ex?.ok!==undefined?{ok:ex.ok}:{}),ts:Date.now()}])}else if(ex)w.push([ex.id,null])})}
     const newTrip=t&&!S.trips.some(x=>tid(x.n)===tid(t));if(newTrip)await setTrip(t,false);
     const seen={p:ui.p,left:totals(ui.p).left},undo=await commit(w);shut();see(v.p);ui.open[v.s==='inst'?'inst':v.s==='fixed'?'fixed':'daily']=true;if(!old){$('qi').value='';ui.quick={trip:ui.quick.trip}}draw();if(!old)celebrate([v],seen);
     toast(on?`${n}: ${d.of} parts of ${eur(Math.abs(partOf(v.tot,d.of,1)))}`:`${n} ${eur(v.a,1)} ${old?'saved':'added'}`,undo);
@@ -507,7 +510,12 @@ document.addEventListener('click',e=>{
   if(D.bc){bank.m[D.bc].c=D.c;bank.m[D.bc].sure=true;drawReview()}
   if(a==='qmore'){const r=quickRows()[0];txForm(null,quickDoc({...r,a:r.a||0},true))}
   if(a==='qlater'){const x=place(quickRows()[0]);ui.quick.d=x.pl?today():undefined;ui.quick.m=x.pl?undefined:shiftM(last(),1);drawQuick()}
-  if(D.tick)busy(b,async()=>{const r=all().find(x=>x.id===D.tick),on=!charged(r);ui.ticked=on?r.id:null;await put('tx/'+r.id,{...clean(r),ok:on});ui.ticked=null});
+  if(D.tick)busy(null,async()=>{
+    const r=all().find(x=>x.id===D.tick),on=!charged(r);ui.tick=on?{id:r.id,at:Date.now()}:null;
+    // Shown at once, saved right after.
+    b.style.setProperty('--t','0ms');b.classList.toggle('pop',on);b.setAttribute('aria-pressed',on);b.parentElement.classList.toggle('done',on);if(on)navigator.vibrate?.(10);
+    try{await put('tx/'+r.id,{...clean(r),ok:on})}catch(e){ui.tick=null;draw();throw e}
+  });
   if(D.paid)busy(b,async()=>{const r=all().find(x=>x.id===D.paid),{pl,...v}=clean(r),undo=await commit([[r.id,{...v,d:today(),p:per(today())}]]);toast(`${r.n} ${eur(r.a,1)} paid today`,undo)});
   if(a==='install'&&installer){const i=installer;installer=null;i.prompt();drawDevice()}
   if(a==='backup')backup();if(a==='signin')signIn(b);if(a==='account')accountForm();if(a==='sync')Store.sync();
