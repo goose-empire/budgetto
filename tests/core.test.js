@@ -38,7 +38,7 @@ test('every text has a Ukrainian version',()=>{
   const all=(s,re)=>[...s.matchAll(re)].map(m=>m[1].trim()),page=read('index.html').split('<body>')[1].split('<script')[0];
   const used=all(src,/\$t\('([^']*)'/g),thrown=all(src+read('core.js'),/Error\('([^']+)'/g),shown=[...all(page,/>([^<>]*[A-Za-z][^<>]*)</g),...all(page,/(?:aria-label|placeholder)="([^"]+)"/g)];
   A.ok(used.length>200);
-  const has=k=>Object.keys(UK).some(x=>x.trim()===k)||['budgetto','English','kaufland 23,40'].includes(k);
+  const has=k=>Object.keys(UK).some(x=>x.trim()===k)||['budgetto','English','Українська','EN','UA','kaufland 23,40'].includes(k);
   A.deepEqual([...used,...thrown,...shown].filter(k=>!has(k)),[]);
   for(const[k,v]of Object.entries(UK))if(typeof v==='string')A.deepEqual((v.match(/\{\d\}/g)||[]).sort(),(k.match(/\{\d\}/g)||[]).sort(),k);
 });

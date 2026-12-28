@@ -29,7 +29,7 @@ function setTheme(t){
   try{localStorage.setItem('payday-theme',t)}catch{}
 }
 // Texts written in index.html, with their English original, so they can change language in place.
-const STATIC=[];{const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);for(let n;n=w.nextNode();){const k=n.data.trim();if(k&&!/^(SCRIPT|STYLE)$/.test(n.parentNode.tagName))STATIC.push([k,v=>n.data=v])}for(const e of document.body.querySelectorAll('[aria-label],[placeholder]'))for(const a of['aria-label','placeholder'])if(e.hasAttribute(a))STATIC.push([e.getAttribute(a),v=>e.setAttribute(a,v)])}
+const STATIC=[];{const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);for(let n;n=w.nextNode();){const k=n.data.trim();if(k&&!/^(SCRIPT|STYLE)$/.test(n.parentNode.tagName))STATIC.push([k,v=>n.data=v])}for(const e of document.body.querySelectorAll('[aria-label],[placeholder],[title]'))for(const a of['aria-label','placeholder','title'])if(e.hasAttribute(a))STATIC.push([e.getAttribute(a),v=>e.setAttribute(a,v)])}
 function language(l){
   l=l==='uk'?l:'en';if(l===lang&&language.done)return;language.done=true;lang=l;document.documentElement.lang=l;
   for(const[k,f]of STATIC)f($t(k));for(const i of document.querySelectorAll('[name=lang]'))i.checked=i.value===l;
