@@ -87,6 +87,9 @@ button.row b,.row em{transition:color .15s}button.row:hover b{color:var(--acc)}
 #ystats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}#ystats div{background:var(--card);border-radius:var(--r3);padding:16px}#ystats span{display:block}#ystats b{font-size:var(--t4);line-height:1.3;letter-spacing:-.06em;font-stretch:75%;font-weight:600}
 .scroll{overflow-x:auto;margin-top:12px}table{border-collapse:separate;border-spacing:2px;font-size:var(--t1);font-stretch:75%;width:100%}th{font-weight:500;color:var(--mut);text-align:right;padding:8px;white-space:nowrap}td{text-align:right;padding:8px;border-radius:4px;white-space:nowrap}th.name{position:sticky;left:0;background:var(--card);text-align:left;color:var(--ink)}.tot td{font-weight:700}
 
+#ytrips .cols{display:grid;gap:12px}#ytrips .key{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}#ytrips .row{flex-wrap:wrap;gap:0 12px;align-items:flex-start;padding:12px 0}#ytrips .row .meter{flex:0 0 100%;margin:8px 0 0}#ytrips .meter i{border-radius:4px}#ytrips *+.ahead{margin-top:16px}
+@media(min-width:900px){#ytrips .cols{grid-template-columns:1fr 1fr;gap:32px}#ytrips .row:first-child{padding-top:4px}}
+
 /* Settings and import */
 #set{display:grid;gap:16px;padding-top:8px}
 #ver{text-align:center}#themes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}

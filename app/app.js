@@ -239,9 +239,23 @@ function drawYear(){
   const sal=sum(rows.filter(r=>SAL.test(r.n)));
   const spend=CATS.filter(c=>!['Work','Donat','Invest'].includes(c)).reduce((t,c)=>t-sum(rows.filter(r=>r.c===c)),0);
   $('ystats').innerHTML=[[$t('Salary'),e0(sal)],[$t('Spent, without investing'),e0(spend)],[$t('Average spent a month'),e0(spend/ids.length)],[$t('Invested'),e0(inv)]].map(s=>`<div><span>${s[0]}</span><b>${s[1]}</b></div>`).join('');
+  drawYearTrips(ids,spend);
   const cell=(v,mx)=>`<td style="${v<0?`background:color-mix(in oklab,var(--mid) ${Math.round(10+70*Math.min(1,Math.sqrt(-v/mx)))}%,var(--card))`:''}">${v?n0.format(v).replace('-','−'):'0'}</td>`;
   const mx=Math.max(1,...ids.flatMap(p=>CATS.map(c=>-net(p,c))));
   $('ytable').innerHTML=`<table><thead><tr><th class="name">€</th>${ids.map(p=>`<th>${mShort(p)}</th>`).join('')}<th>${$t('Total')}</th></tr></thead><tbody>${CATS.map(c=>{const v=ids.map(p=>net(p,c));return`<tr><th class="name">${cT(c)}</th>${v.map(x=>cell(x,mx)).join('')}<td><b>${n0.format(sum(v,x=>x)).replace('-','−')}</b></td></tr>`}).join('')}<tr class="tot"><th class="name">${$t('Result')}</th>${res.map(v=>`<td>${n0.format(v).replace('-','−')}</td>`).join('')}<td>${n0.format(run).replace('-','−')}</td></tr></tbody></table>`;
+}
+// What the trips of these months cost. A trip that is still ahead, with more received than spent, stays out of the sums.
+function drawYearTrips(ids,spend){
+  const tr=S.trips.map(t=>{const rows=t.rows.filter(r=>ids.includes(r.p)),ps=rows.map(r=>r.p).sort();return{n:t.n,rows,cost:-sum(rows),from:ps[0],to:ps[ps.length-1]}}).filter(t=>t.rows.length).sort((a,b)=>b.cost-a.cost);
+  $('ytrips').hidden=!tr.length;if(!tr.length)return;
+  const paid=tr.filter(t=>t.cost>0),plus=tr.filter(t=>t.cost<0),rows=paid.flatMap(t=>t.rows),cost=-sum(rows),mx=paid[0]?.cost||1;
+  const share=-sum(rows.filter(r=>!['Work','Donat','Invest'].includes(r.c)))/spend*100,by=CATS.map(c=>[cT(c),-sum(rows.filter(r=>r.c===c)),(ICON[c]||ICON.Shopping)[0]]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
+  const seg=by.length>5?[...by.slice(0,4),[$t('Other'),sum(by.slice(4),x=>x[1]),'var(--mid)']]:by;
+  const stat=[[$t('Average a trip'),e0(cost/paid.length)],[$t('Share of spending'),(share>0&&share<1?'<1':Math.round(share))+'%']];
+  const row=t=>`<button type="button" class="row" data-trip="${esc(t.n)}"><span><b>${esc(t.n)}</b><small>${t.from===t.to?mName(t.from):mShort(t.from)+' – '+mShort(t.to)+' '+t.to.slice(0,4)}</small></span><em class="${t.cost<0?'pos':''}">${eur(-t.cost,1)}</em>${t.cost>0?`<span class="meter"><i style="width:${t.cost/mx*100}%"></i></span>`:''}</button>`;
+  $('ytrips').innerHTML=`<div class="hd"><h2>${$t('Trips')}</h2><button type="button" class="link" data-act="trips">${$t('All trips')}</button></div>`
+    +`<div class="cols">`+(paid.length?`<div><strong class="fig">${e0(cost)} <span class="mut">${$t(paid.length===1?'on {0} trip':'on {0} trips',paid.length)}</span></strong><div class="key">${stat.map(s=>`<div><span>${s[0]}</span><b>${s[1]}</b></div>`).join('')}</div><div class="fbar">${seg.map(s=>`<i style="flex:${s[1]};--c:${s[2]}"></i>`).join('')}</div><div class="key">${seg.map(s=>`<div><span><i style="--c:${s[2]}"></i>${s[0]}</span><b>${e0(s[1])}</b></div>`).join('')}</div></div>`:'')+`<div>${paid.slice(0,5).map(row).join('')}`
+    +(plus.length?`<p class="mut ahead">${$t('Not counted: more received than spent so far')}</p>${plus.map(row).join('')}`:'')+'</div></div>';
 }
 function drawChart(){
   const w=$('ychart').clientWidth;if(!w)return;

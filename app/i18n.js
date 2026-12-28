@@ -9,6 +9,7 @@ const UK=(()=>{
   'Imports':'Імпорт','See an example':'Приклад','Screenshots':'Скриншоти','N26 transaction list. Claude reads it.':'Список операцій N26. Claude прочитає.','N26 CSV file':'CSV-файл N26','Download it on the N26 website':'Завантажте його на сайті N26',
   'Salary and spending':'Зарплата й витрати','This device':'Цей пристрій','Your data':'Ваші дані','Export to Excel':'Експорт в Excel','Type':'Тип','Nothing to export yet.':'Поки нічого експортувати.','Sheet per month':'Аркуш на місяць','Save a backup':'Зберегти копію','Load a backup':'Завантажити копію',
   'Discard changes?':'Відкинути зміни?','What you typed is not saved yet.':'Введене ще не збережено.','Discard':'Відкинути','Keep editing':'Продовжити',
+  'on {0} trip':n=>`на ${n} ${pl(n,'поїздку','поїздки','поїздок')}`,'on {0} trips':n=>`на ${n} ${pl(n,'поїздку','поїздки','поїздок')}`,'Other':'Інше','Average a trip':'Середня поїздка','Share of spending':'Частка всіх витрат','Not counted: more received than spent so far':'Не враховано: поки отримано більше, ніж витрачено',
   'Mono':'Моно','Ice':'Лід','Ember':'Жар','Forest':'Ліс',
   // Categories
   'Household':'Дім','Food':'Їжа','Shopping':'Покупки','Travel':'Подорожі','Car & Transport':'Авто й транспорт','Sport':'Спорт','Party & Cafe':'Кафе й розваги','Health':'Здоров’я','Invest':'Інвестиції','Donat':'Донат','Work':'Робота','Category':'Категорія',
