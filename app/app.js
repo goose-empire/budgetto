@@ -171,13 +171,21 @@ const quickTrip=()=>{const o=S.trips.filter(t=>t.open),t=ui.quick.trip;return t=
 const keepTrip=t=>{ui.quick.trip=t;try{t===undefined?localStorage.removeItem('budgetto-trip'):localStorage.setItem('budgetto-trip',JSON.stringify(t))}catch{}};
 try{ui.quick.trip=JSON.parse(localStorage.getItem('budgetto-trip'))??undefined}catch{}
 function drawQuick(){bare(quickView)}
-// On a phone the keyboard hides the lower half, so typing brings the field and its options up under the month bar.
+// On a phone the keyboard hides the lower half, so the field and its options move up under the month bar as soon as it is tapped.
+// The jump is instant and only drawn as a slide: phones cancel a smooth scroll when the keyboard opens or a letter arrives.
 const narrow=matchMedia('(max-width:899px)');
 function liftQuick(){
-  if(ui.tab!=='list'||!$('qi').value)return;
-  if(!narrow.matches)return $('qa').scrollIntoView({block:'nearest',behavior:calm.matches?'instant':'smooth'});
-  $('v-list').style.minHeight='calc(100vh + 160px)';scrollTo({top:scrollY+$('qa').getBoundingClientRect().top-$('mbar').offsetHeight-6,behavior:calm.matches?'instant':'smooth'});
+  if(ui.tab!=='list')return;const q=$('qa'),v=$('v-list');
+  if(!narrow.matches)return $('qi').value&&q.scrollIntoView({block:'nearest',behavior:calm.matches?'instant':'smooth'});
+  v.style.minHeight=`calc(100vh + ${Math.ceil(q.getBoundingClientRect().top-v.getBoundingClientRect().top)}px)`;
+  const y=q.getBoundingClientRect().top,to=Math.max($('mbar').offsetHeight,window.visualViewport?.offsetTop||0)+6;if(Math.abs(y-to)<2)return;
+  scrollTo({top:scrollY+y-to,behavior:'instant'});const by=y-q.getBoundingClientRect().top;
+  if(!calm.matches&&by)v.animate([{transform:`translateY(${by}px)`},{transform:'none'}],{duration:260,easing:'cubic-bezier(.2,.7,.2,1)'});
 }
+// The keyboard takes a moment to open and may move the page itself, so the place is checked again until it is up.
+let lifting=0;const relift=()=>{if(narrow.matches&&document.activeElement===$('qi')&&performance.now()<lifting)liftQuick()};
+$('qi').addEventListener('focus',()=>{if(!narrow.matches)return;lifting=performance.now()+1200;requestAnimationFrame(relift);for(const t of[350,700,1100])setTimeout(relift,t)});
+addEventListener('resize',relift);window.visualViewport?.addEventListener('resize',relift);
 function quickView(){
   const v=$('qi').value.trim(),Q=ui.quick,rs=v?quickRows():[],ok=rs.length>0&&rs.every(r=>r.a!==null);
   $('qgo').disabled=!ok;$('qgo').textContent=rs.length>1&&ok?$t('Add {0}',rs.length):$t('Add');$('qfreq').hidden=!!v||isFut(ui.p);
@@ -563,7 +571,7 @@ const TABS=['list','budget','year','settings'];
 function draw(){drawBar();({list:drawList,budget:drawBudget,year:drawYear,settings:drawSettings})[ui.tab]()}
 // Replays the short entrance of a view; dx says from which side a month comes.
 function enter(dx=0){const v=$('v-'+ui.tab);for(const x of document.querySelectorAll('.enter'))x.classList.remove('enter');v.style.setProperty('--dx',dx+'px');v.style.setProperty('--dy',dx?'0px':'8px');void v.offsetWidth;v.classList.add('enter');clearTimeout(enter.t);enter.t=setTimeout(()=>v.classList.remove('enter'),900)}
-function go(t){ui.tab=t;for(const v of TABS)$('v-'+v).hidden=v!==t;for(const b of $('nav').children)b.dataset.tab===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');draw();enter();scrollTo(0,0)}
+function go(t){ui.tab=t;$('v-list').style.minHeight='';for(const v of TABS)$('v-'+v).hidden=v!==t;for(const b of $('nav').children)b.dataset.tab===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');draw();enter();scrollTo(0,0)}
 function focusQuick(){ui.search=false;if(ui.tab!=='list'||ui.p!==last()){if(!isFut(ui.p))ui.p=last();go('list')}else drawList();scrollTo(0,0);$('qi').focus()}
 document.addEventListener('click',e=>{
   const b=e.target.closest('button,[data-go]');if(!b)return;const D=b.dataset,a=D.act;
