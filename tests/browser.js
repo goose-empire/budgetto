@@ -18,6 +18,7 @@ const demo={app:'budgetto',version:1,docs:{'history/2026-11':{rows:[{id:'h1',n:'
   A(await pc.p.evaluate(async()=>(await fetch('manifest.webmanifest')).ok&&!!(await navigator.serviceWorker.ready).active),'manifest and offline worker');
   await pc.p.click('nav [data-tab=list]');await pc.p.setViewportSize({width:390,height:844});await pc.p.fill('#qi','sofa 300');await pc.p.click('[data-act=qmore]');await pc.p.waitForSelector('#dlg[open] #fsw');await pc.shot('add');await pc.p.locator('#fsw').setChecked(true);await pc.p.waitForTimeout(300);await pc.shot('add-instalments');
   A(await pc.p.evaluate(()=>{const r=document.querySelector('#fi').getBoundingClientRect(),n=document.querySelector('#fk').getBoundingClientRect();return n.bottom<=r.top&&r.top>=0&&r.bottom<=document.querySelector('#f .act').getBoundingClientRect().top}),'instalments are last and fully visible');await pc.p.click('#f [data-act=close]');await pc.p.fill('#qi','');await pc.p.setViewportSize({width:1280,height:860});
+  await pc.p.click('nav [data-tab=budget]');await pc.p.locator('#v-budget .cat').first().click();await pc.p.waitForSelector('#dlg[open] .eu');await pc.shot('limit');await pc.p.click('#f [data-act=close]');
   // sync
   const synced=d=>d.p.waitForFunction(()=>typeof Store==='object'&&Store.state==='idle'),login=async d=>{await d.p.click('[data-act=signin]');await synced(d);await d.p.waitForSelector('#v-list:not([hidden])')};
   await pc.p.click('nav [data-tab=settings]');await pc.shot('settings');

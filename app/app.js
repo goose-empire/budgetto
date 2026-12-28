@@ -191,9 +191,9 @@ function drawBudget(){
 const rest=r=>{const x=instOf(r);let t=0;for(let i=x.i+1;i<=x.of;i++)t+=x.tot?partOf(x.tot,x.of,i):r.a;return r2(t)};
 function catSheet(c){
   const p=ui.p,rs=S.by[p].filter(r=>r.c===c).sort((a,b)=>a.a-b.a),i=S.ids.indexOf(p),ps=S.ids.slice(Math.max(0,i-5),i+1),v=ps.map(q=>Math.max(0,-net(q,c))),mx=Math.max(1,...v),l=raw.limits.find(x=>x.id===lid(c));
-  open({k:'cat',c},head(c)+`<strong class="fig flat">${eur(Math.max(0,-net(p,c)))} <span class="mut">in ${mName(p)}</span></strong><div class="mini">${ps.map((q,j)=>`<div class="${q===p?'now':''}">${n0.format(v[j])}<i style="height:${v[j]/mx*64}px"></i>${mShort(q)}</div>`).join('')}</div><label class="fl">Monthly limit in euro<input id="fl" inputmode="decimal" value="${l?.v??''}" placeholder="${usual(c)}, your usual"></label><div>${rs.map(r=>rowHTML(r)).join('')||'<p class="empty">Nothing in this category yet.</p>'}</div>`+foot('Save limit'));
+  open({k:'cat',c},head(c)+`<strong class="fig flat">${eur(Math.max(0,-net(p,c)))} <span class="mut">in ${mName(p)}</span></strong><div class="mini">${ps.map((q,j)=>`<div class="${q===p?'now':''}">${n0.format(v[j])}<i style="height:${v[j]/mx*64}px"></i>${mShort(q)}</div>`).join('')}</div><label class="fl">Monthly limit<span class="eu sm"><input id="fl" inputmode="decimal" value="${l?.v??''}" placeholder="${usual(c)}, your usual"></span></label><div>${rs.map(r=>rowHTML(r)).join('')||'<p class="empty">Nothing in this category yet.</p>'}</div>`+foot('Save limit'));
 }
-function estSheet(){const l=raw.limits.find(x=>x.id==='everyday');open({k:'est'},head('Usual spending')+`<label class="fl">Everyday things per month, in euro<input id="fl" class="amt" inputmode="decimal" value="${l?.v??''}" placeholder="${usualEveryday()}"></label><p class="mut">Leave empty to use your last 6 months.</p>`+foot('Save'))}
+function estSheet(){const l=raw.limits.find(x=>x.id==='everyday');open({k:'est'},head('Usual spending')+`<label class="fl">Everyday things per month<span class="eu"><input id="fl" class="amt" inputmode="decimal" value="${l?.v??''}" placeholder="${usualEveryday()}"></span></label><p class="mut">Leave empty to use your last 6 months.</p>`+foot('Save'))}
 function tripsSheet(){open({k:'trips'},head('Trips')+`<div>${S.trips.map(t=>`<button type="button" class="row" data-trip="${esc(t.n)}">${ico('trip')}<span><b>${esc(t.n)}</b><small>${t.open?'Open':'Closed'}${t.last?' · '+mName(t.last):''}</small></span><em>${eur(-sum(t.rows))}</em></button>`).join('')||'<p class="empty">No trips yet.</p>'}</div><label class="fl">New trip<input id="fn" autocomplete="off" placeholder="Where to?"></label><p class="mut">New expenses go into the open trip.</p>`+foot('Open trip'))}
 function tripSheet(n){const t=S.trips.find(x=>x.n===n),by=CATS.map(c=>[c,-sum(t.rows.filter(r=>r.c===c))]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
   open({k:'trip',n},head(n)+`<strong class="fig flat">${eur(-sum(t.rows))}</strong><p class="mut">${by.map(x=>`${esc(x[0])} ${eur(x[1])}`).join(', ')}</p><div>${t.rows.map(r=>rowHTML(r,true)).join('')||'<p class="empty">No expenses yet.</p>'}</div><div class="act"><button class="btn sec">${t.open?'Close trip':'Open again'}</button></div>`)}
@@ -268,7 +268,7 @@ if(!inClaude){
   }
 }
 const dayForm=()=>open({k:'payday'},head('Salary day')+`<label class="fl">Day of the month<select id="fl">${Array.from({length:14},(_,i)=>i+15).map(n=>`<option ${n===(conf().day||24)?'selected':''}>${n}</option>`).join('')}</select></label><p class="mut">Used until the real salary date is known.</p>`+foot('Save'));
-const salaryForm=()=>open({k:'salary'},head('Salary')+`<label class="fl">Per month in euro<input id="fl" class="amt" inputmode="decimal" value="${conf().salary?plain(conf().salary):''}" placeholder="${plain(lastSalary())}"></label><p class="mut">For the forecast. Leave empty to use your last salary.</p>`+foot('Save'));
+const salaryForm=()=>open({k:'salary'},head('Salary')+`<label class="fl">Per month<span class="eu"><input id="fl" class="amt" inputmode="decimal" value="${conf().salary?plain(conf().salary):''}" placeholder="${plain(lastSalary())}"></span></label><p class="mut">For the forecast. Leave empty to use your last salary.</p>`+foot('Save'));
 
 /* ---------- import ---------- */
 function drawImport(){
@@ -367,12 +367,12 @@ const pick=c=>{const r=[...$('f').querySelectorAll('[name=c]')].find(x=>x.value=
 const chosen=()=>$('f').querySelector('[name=c]:checked')?.value;
 function open(d,html){ui.dlg=d;$('f').innerHTML=html;if(!$('dlg').open)$('dlg').showModal()}
 const plain=v=>nf.format(Math.abs(v)).replace(/,/g,'');
-const amount=(v)=>`<label class="fl">Amount in euro<input id="fa" class="amt" inputmode="decimal" autocomplete="off" placeholder="0.00" value="${v?plain(v):''}"></label>`;
+const amount=(v)=>`<label class="fl">Amount<span class="eu"><input id="fa" class="amt" inputmode="decimal" autocomplete="off" placeholder="0.00" value="${v?plain(v):''}"></span></label>`;
 const tripPick=t=>{const op=S.trips.filter(x=>x.open),cl=S.trips.filter(x=>!x.open),o=x=>`<option ${t&&tid(x.n)===tid(t)?'selected':''}>${esc(x.n)}</option>`;return`<label class="fl">Trip<select id="ft"><option value="">None</option>${op.map(o).join('')}<option value="+">New trip…</option>${cl.length?`<optgroup label="Closed">${cl.map(o).join('')}</optgroup>`:''}</select></label><label class="fl" id="ftnl" hidden>Name of the new trip<input id="ftn" autocomplete="off"></label>`};
 function txForm(r,pre){
   const e={a:0,n:'',c:'',k:'',t:'',d:today(),...(r||pre)},inc=e.a>0,x=r&&instOf(r),of=x?.of||3,useTot=!x||!!x.tot;
   open({k:'tx',id:r?.id,touched:!!r||!!pre?.c,of,part:x?.i||1},head(r?'Edit':'Add')+`<div class="seg"><label><input type="radio" name="ty" id="tye" value="-1" ${inc?'':'checked'}><span>Expense</span></label><label><input type="radio" name="ty" id="tyi" value="1" ${inc?'checked':''}><span>Money in</span></label></div>
-  <label class="fl"><span id="fal">Amount in euro</span><input id="fa" class="amt" inputmode="decimal" autocomplete="off" placeholder="0.00" value="${e.a?plain(x?.tot||e.a):''}"></label>
+  <label class="fl"><span id="fal">Amount</span><span class="eu"><input id="fa" class="amt" inputmode="decimal" autocomplete="off" placeholder="0.00" value="${e.a?plain(x?.tot||e.a):''}"></span></label>
   <label class="fl">What<input id="fn" autocomplete="off" value="${esc(e.n)}" placeholder="Kaufland"></label>
   ${chips(e.c)}
   ${e.pl?`<div class="two"><label class="fl">Planned for<select id="fm">${[...new Set([...Array.from({length:25},(_,i)=>shiftM(last(),i)),e.p])].sort().map(m=>`<option value="${m}" ${m===e.p?'selected':''}>${mShort(m)} ${m.slice(0,4)}</option>`).join('')}</select></label>`:''}<label class="fl">${e.pl?'Day, once paid':'Date'}<input type="date" id="fd" value="${esc(e.d||'')}"></label>${e.pl?'</div>':''}${tripPick(e.t)}
@@ -384,8 +384,8 @@ function txForm(r,pre){
 const formP=()=>{const d=$('fd').value,r=ui.dlg.id&&all().find(x=>x.id===ui.dlg.id);return d&&!(r?.keep&&r.d===d)?per(d):$('fm')?.value||(r?r.p:last())};
 function goes(){if(ui.dlg?.k==='tx')$('goes').textContent=`Counts in ${mName(formP())}.`}
 function inst(){
-  const D=ui.dlg;if(D?.k!=='tx')return;const on=$('fsw').checked;$('fi').hidden=!on;if(!on){$('fal').textContent='Amount in euro';return}
-  const a=parseAmount($('fa').value),t=$('imt').checked;$('fal').textContent=t?'Total in euro':'Amount per month in euro';$('fof').textContent=D.of+' months';
+  const D=ui.dlg;if(D?.k!=='tx')return;const on=$('fsw').checked;$('fi').hidden=!on;if(!on){$('fal').textContent='Amount';return}
+  const a=parseAmount($('fa').value),t=$('imt').checked;$('fal').textContent=t?'Total':'Per month';$('fof').textContent=D.of+' months';
   const tot=t?a:r2(a*D.of),p=formP(),each=isFinite(a)?partOf(tot,D.of,1):0;
   $('fip').innerHTML=isFinite(a)&&a>0?`<b>${eur(each)} a month</b><br><span class="mut">${D.part>1?`This is part ${D.part}. `:''}${mName(shiftM(p,1-D.part))} to ${mName(shiftM(p,D.of-D.part))}${t?'':`, ${eur(tot)} in total`}</span>`:'<span class="mut">Enter the amount to see the monthly part.</span>';
 }
@@ -398,7 +398,7 @@ function debtForm(r){const pos=r&&r.a>0;open({k:'debt',id:r?.id},head('Family de
 function dateForm(){const p=ui.p;open({k:'dates',p},head(mName(p))+`<label class="fl">Salary arrived on<input type="date" id="fd" value="${startOf(p,S.starts)}"></label><p class="mut">Expenses from this day count in ${MN[+p.slice(5)-1]}.</p>`+foot('Save'))}
 function startForm(){
   const np=shiftM(last(),1),pl=plannedRows(np,raw.fixed,S.by[last()]);
-  open({k:'start',np,pl},head('Start '+mName(np))+`<label class="fl">Salary in euro<input id="fa" class="amt" inputmode="decimal" value="${plain(salary())}"></label><label class="fl">Arrived on<input type="date" id="fd" value="${end(last())<today()?end(last()):today()}"></label><details><summary>${pl.length} fixed costs and instalments, ${eur(-sum(pl))}</summary><div>${pl.map((r,i)=>`<label class="row"><input type="checkbox" id="pl${i}" checked><span><b>${esc(r.n)}</b>${r.of?`<small>Part ${r.i} of ${r.of}</small>`:''}</span><em>${eur(r.a)}</em></label>`).join('')}</div></details>${(x=>x.length?`<p class="mut">Planned: ${x.map(r=>`${esc(r.n)} ${eur(Math.abs(r.a))}`).join(', ')}</p>`:'')(S.fut.filter(r=>r.p===np))}${foot('Start month')}`);
+  open({k:'start',np,pl},head('Start '+mName(np))+`<label class="fl">Salary<span class="eu"><input id="fa" class="amt" inputmode="decimal" value="${plain(salary())}"></span></label><label class="fl">Arrived on<input type="date" id="fd" value="${end(last())<today()?end(last()):today()}"></label><details><summary>${pl.length} fixed costs and instalments, ${eur(-sum(pl))}</summary><div>${pl.map((r,i)=>`<label class="row"><input type="checkbox" id="pl${i}" checked><span><b>${esc(r.n)}</b>${r.of?`<small>Part ${r.i} of ${r.of}</small>`:''}</span><em>${eur(r.a)}</em></label>`).join('')}</div></details>${(x=>x.length?`<p class="mut">Planned: ${x.map(r=>`${esc(r.n)} ${eur(Math.abs(r.a))}`).join(', ')}</p>`:'')(S.fut.filter(r=>r.p===np))}${foot('Start month')}`);
 }
 // Saves a fixed cost and brings the months that already exist in line with its first and last month.
 async function saveFixed(id,f,E){
