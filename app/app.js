@@ -1,7 +1,9 @@
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const nf=new Intl.NumberFormat('en-IE',{minimumFractionDigits:2,maximumFractionDigits:2}),n0=new Intl.NumberFormat('en-IE',{maximumFractionDigits:0});
+// Every amount on the screen passes through these two, so the eye can cover them all at once.
+let veiled=false;try{veiled=localStorage.getItem('budgetto-veil')==='1'}catch{}
+const covering=o=>{const x=new Intl.NumberFormat('en-IE',o);return{format:v=>veiled?'•••':x.format(v)}},nf=covering({minimumFractionDigits:2,maximumFractionDigits:2}),n0=covering({maximumFractionDigits:0});
 const eur=(v,sign)=>(v<0?'−\u2060':sign&&v>0?'+':'')+'€'+nf.format(Math.abs(v));
 const loc=()=>lang==='uk'?'uk-UA':'en-GB',cap=x=>x[0].toUpperCase()+x.slice(1);
 const e0=v=>(v<0?'−\u2060':'')+'€'+n0.format(Math.abs(v));
@@ -81,6 +83,9 @@ const lastSalary=()=>{for(const p of[...S.ids].reverse()){const s=S.by[p].find(r
 
 
 /* ---------- expenses ---------- */
+// Covers the amounts on this device only, and stays that way until the eye is pressed again.
+function veil(v){veiled=v;document.documentElement.classList.toggle('veiled',v);$('eye').setAttribute('aria-pressed',v);try{localStorage.setItem('budgetto-veil',v?'1':'0')}catch{}}
+veil(veiled);
 function drawBar(){
   const p=ui.p,i=months().indexOf(p);$('mbar').hidden=!['list','budget'].includes(ui.tab);$('sbtn').hidden=ui.tab!=='list';
   $('mname').innerHTML=`${mName(p)}<small>${$t('{0}{1} to {2}',isFut(p)?$t('Forecast, '):S.starts[p]?'':$t('about '),dLab(startOf(p,S.starts)),dLab(iso(new Date(day(end(p)).getTime()-432e5))))}</small>`;
@@ -251,7 +256,7 @@ function drawYearTrips(ids,spend){
   const paid=tr.filter(t=>t.cost>0),plus=tr.filter(t=>t.cost<0),rows=paid.flatMap(t=>t.rows),cost=-sum(rows),mx=paid[0]?.cost||1;
   const share=-sum(rows.filter(r=>!['Work','Donat','Invest'].includes(r.c)))/spend*100,by=CATS.map(c=>[cT(c),-sum(rows.filter(r=>r.c===c)),(ICON[c]||ICON.Shopping)[0]]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
   const seg=by.length>5?[...by.slice(0,4),[$t('Other'),sum(by.slice(4),x=>x[1]),'var(--mid)']]:by;
-  const stat=[[$t('Average a trip'),e0(cost/paid.length)],[$t('Share of spending'),(share>0&&share<1?'<1':Math.round(share))+'%']];
+  const stat=[[$t('Average a trip'),e0(cost/paid.length)],[$t('Share of spending'),(veiled?'•••':share>0&&share<1?'<1':Math.round(share))+'%']];
   const row=t=>`<button type="button" class="row" data-trip="${esc(t.n)}"><span><b>${esc(t.n)}</b><small>${t.from===t.to?mName(t.from):mShort(t.from)+' – '+mShort(t.to)+' '+t.to.slice(0,4)}</small></span><em class="${t.cost<0?'pos':''}">${eur(-t.cost,1)}</em>${t.cost>0?`<span class="meter"><i style="width:${t.cost/mx*100}%"></i></span>`:''}</button>`;
   $('ytrips').innerHTML=`<div class="hd"><h2>${$t('Trips')}</h2><button type="button" class="link" data-act="trips">${$t('All trips')}</button></div>`
     +`<div class="cols">`+(paid.length?`<div><strong class="fig">${e0(cost)} <span class="mut">${$t(paid.length===1?'on {0} trip':'on {0} trips',paid.length)}</span></strong><div class="key">${stat.map(s=>`<div><span>${s[0]}</span><b>${s[1]}</b></div>`).join('')}</div><div class="fbar">${seg.map(s=>`<i style="flex:${s[1]};--c:${s[2]}"></i>`).join('')}</div><div class="key">${seg.map(s=>`<div><span><i style="--c:${s[2]}"></i>${s[0]}</span><b>${e0(s[1])}</b></div>`).join('')}</div></div>`:'')+`<div>${paid.slice(0,5).map(row).join('')}`
@@ -259,7 +264,7 @@ function drawYearTrips(ids,spend){
 }
 function drawChart(){
   const w=$('ychart').clientWidth;if(!w)return;
-  const ids=S.ids.slice(-12),v=ids.map(p=>sum(S.by[p])),H=260,top=24,bot=52,mx=Math.max(100,...v),mn=Math.min(0,...v),y=x=>top+(mx-x)/(mx-mn)*(H-top-bot),bw=w/ids.length,small=bw<62,f=x=>small&&Math.abs(x)>=1000?(x<0?'−':'')+(Math.abs(x)/1000).toFixed(1)+'k':n0.format(x).replace('-','−');
+  const ids=S.ids.slice(-12),v=ids.map(p=>sum(S.by[p])),H=260,top=24,bot=52,mx=Math.max(100,...v),mn=Math.min(0,...v),y=x=>top+(mx-x)/(mx-mn)*(H-top-bot),bw=w/ids.length,small=bw<62,f=x=>!veiled&&small&&Math.abs(x)>=1000?(x<0?'−':'')+(Math.abs(x)/1000).toFixed(1)+'k':n0.format(x).replace('-','−');
   $('ychart').innerHTML=`<svg role="img" aria-label="${$t('Result of each month in euro')}">${v.map((x,i)=>{const X=i*bw+bw*.16,W=bw*.68,a=y(Math.max(0,x)),h=Math.max(2,Math.abs(y(x)-y(0)));return`<g data-go="${ids[i]}"><title>${mName(ids[i])}: ${eur(x,1)}</title><rect x="${i*bw}" y="0" width="${bw}" height="${H}" fill="transparent"/><rect class="b" style="--o:${x<0?'top':'bottom'}" x="${X}" y="${a}" width="${W}" height="${h}" rx="3" fill="var(${x<0?'--over':'--acc'})"/><text x="${X+W/2}" y="${x<0?a+h+16:a-7}" text-anchor="middle">${f(x)}</text><text x="${X+W/2}" y="${H-6}" text-anchor="middle">${small&&ids.length>9?mShort(ids[i])[0]:mShort(ids[i])}</text></g>`}).join('')}<rect x="0" y="${y(0)-.5}" width="${w}" height="1" fill="var(--mut)"/></svg>`;
 }
 
@@ -541,6 +546,7 @@ function go(t){ui.tab=t;for(const v of TABS)$('v-'+v).hidden=v!==t;for(const b o
 function focusQuick(){ui.search=false;if(ui.tab!=='list'||ui.p!==last()){if(!isFut(ui.p))ui.p=last();go('list')}else drawList();scrollTo(0,0);$('qi').focus()}
 document.addEventListener('click',e=>{
   const b=e.target.closest('button,[data-go]');if(!b)return;const D=b.dataset,a=D.act;
+  if(a==='veil'){veil(!veiled);draw();if($('qi').value)drawQuick()}
   if(D.tab)go(D.tab);
   if(D.step){ui.p=months()[months().indexOf(ui.p)+ +D.step]||ui.p;ui.all=false;draw();enter(+D.step*12)}
   if(D.go){ui.p=D.go;go('budget')}
