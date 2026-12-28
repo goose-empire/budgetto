@@ -90,6 +90,8 @@ function drawList(){
 const catText=c=>ICON[c]?`<i class="ct" ${tint(c)}>${esc(c)}</i>`:esc(c||'');
 const rowHTML=(r,m)=>{const x=instOf(r),fx=r.v&&/-fx-(.+)$/.exec(r.id),tag=r.v&&!fx?'div':'button';return`<${tag} class="row ${ui.fresh?.has(r.id)?'new':''}" ${fx?`data-fixed="${esc(fx[1])}"`:r.v?'':`data-edit="${esc(r.id)}"`}>${ico(r.c)}<span><b>${esc(r.n)}</b><small>${[m&&esc(mShort(r.p)+' '+r.p.slice(0,4)),catText(r.c),x&&`part ${x.i} of ${x.of}`,m&&r.t&&esc(r.t),!m&&r.d&&isFut(r.p)&&dLab(r.d),esc(noteOf(r)||'')].filter(Boolean).join(' · ')}</small></span><em class="${r.a>0?'pos':''}">${eur(r.a,1)}</em></${tag}>`};
 const chap=(k,icon,title,sub,rs,body)=>`<section class="chap"><button class="ch" data-chap="${esc(k)}" aria-expanded="${!!ui.open[k]}">${ico(icon)}<span><h2>${esc(title)}</h2><small>${sub}</small></span><em>${eur(sum(rs),1)}</em>${chev}</button>${ui.open[k]?`<div class="cb">${body()}</div>`:''}</section>`;
+// Checked by hand, or found in a bank import.
+const charged=r=>!!(r.ok??r.b);
 function drawRows(){
   if(ui.search){
     const q=norm($('q').value),rs=q?all().filter(r=>q.split(' ').every(w=>norm([r.n,r.k,r.t,r.c].join(' ')).includes(w))).sort((a,b)=>a.p<b.p?1:a.p>b.p?-1:(b.d||'')>(a.d||'')?1:-1):[];
@@ -109,7 +111,10 @@ function drawRows(){
   for(const t of opens){const v=tripped.filter(r=>tid(r.t)===tid(t.n));if(!v.length&&ui.p!==last())continue;const k='trip:'+t.n;ui.open[k]??=true;
     h+=chap(k,'trip',t.n,`Open trip, ${eur(-sum(t.rows))} in total`,v,()=>(v.map(r=>rowHTML(r)).join('')||'<p class="empty">Nothing yet</p>')+`<button class="btn sec wide" data-closetrip="${esc(t.n)}">Close trip</button>`)}
   if(ins.length)h+=chap('inst','inst','Instalments',`${ins.length} ${ft?'in '+MN[+ui.p.slice(5)-1]:'this month'}`,ins,()=>ins.map(r=>rowHTML(r)).join(''));
-  if(fx.length)h+=chap('fixed','fixed','Salary and fixed costs',`${fx.length} entries`,fx,()=>fx.map(r=>rowHTML(r)).join(''));
+  // Fixed costs get a check once they are charged: in the running month, and in older ones where checks were used.
+  const due=fx.filter(r=>r.a<0&&!r.v),chk=!ft&&due.length>0&&(ui.p===last()||due.some(r=>r.ok)),nok=due.filter(charged).length;
+  const fixedBody=()=>fx.map(r=>chk&&due.includes(r)?`<div class="prow ${charged(r)?'done':''}">${rowHTML(r)}<button class="tick ${ui.ticked===r.id?'pop':''}" data-tick="${esc(r.id)}" aria-pressed="${charged(r)}" aria-label="${esc(r.n)} charged"><i>${svg('M6 12.5l4 4 8-9')}</i></button></div>`:rowHTML(r)).join('');
+  if(fx.length)h+=chap('fixed','fixed','Salary and fixed costs',chk?nok===due.length?'All charged':`${nok} of ${due.length} charged`:`${fx.length} entries`,fx,fixedBody);
   const cn=new Set(closed.map(r=>tid(r.t))).size;
   h+=`<div class="foot"><span>${cn?`Plus ${cn} closed trip${cn>1?'s':''}: ${eur(sum(closed),1)}`:''}</span><button class="link" data-act="trips">All trips</button></div>`;
   $('list').innerHTML=h;
@@ -341,7 +346,7 @@ async function readShots(fs){
 }
 
 /* ---------- saving ---------- */
-const clean=r=>{const o={};for(const k of['n','a','c','s','t','k','d','p','b','ts','keep','i','of','tot','g','pl'])if(r[k]!==undefined)o[k]=r[k];return o};
+const clean=r=>{const o={};for(const k of['n','a','c','s','t','k','d','p','b','ts','keep','i','of','tot','g','pl','ok'])if(r[k]!==undefined)o[k]=r[k];return o};
 async function put(path,v){
   try{await db.doc(path).set(v)}
   catch(e){if(!['unavailable','resource_exhausted'].includes(e.code))throw e;await new Promise(r=>setTimeout(r,1200+Math.random()*800));await db.doc(path).set(v)}
@@ -502,6 +507,7 @@ document.addEventListener('click',e=>{
   if(D.bc){bank.m[D.bc].c=D.c;bank.m[D.bc].sure=true;drawReview()}
   if(a==='qmore'){const r=quickRows()[0];txForm(null,quickDoc({...r,a:r.a||0},true))}
   if(a==='qlater'){const x=place(quickRows()[0]);ui.quick.d=x.pl?today():undefined;ui.quick.m=x.pl?undefined:shiftM(last(),1);drawQuick()}
+  if(D.tick)busy(b,async()=>{const r=all().find(x=>x.id===D.tick),on=!charged(r);ui.ticked=on?r.id:null;await put('tx/'+r.id,{...clean(r),ok:on});ui.ticked=null});
   if(D.paid)busy(b,async()=>{const r=all().find(x=>x.id===D.paid),{pl,...v}=clean(r),undo=await commit([[r.id,{...v,d:today(),p:per(today())}]]);toast(`${r.n} ${eur(r.a,1)} paid today`,undo)});
   if(a==='install'&&installer){const i=installer;installer=null;i.prompt();drawDevice()}
   if(a==='backup')backup();if(a==='signin')signIn(b);if(a==='account')accountForm();if(a==='sync')Store.sync();
