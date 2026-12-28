@@ -20,7 +20,7 @@ A budget that runs from salary to salary. An installable app for phone and PC th
 
 GitHub Pages serves it at https://tiroshko.com/budgetto/. Every push to `main` is tested and then published.
 
-Once, in the repository: Settings > Pages, set Source to "GitHub Actions" and the custom domain to `tiroshko.com`. A private repository needs GitHub Pro for this. The domain's records already point to GitHub. The site itself is public, but it holds only the app, never any numbers.
+Once, in the repository: Settings > Pages, set Source to "GitHub Actions" and the custom domain to `tiroshko.com`. Pages needs a public repository, or GitHub Pro for a private one. The domain's records point to GitHub. Code and site are public and hold only the app, never any numbers.
 
 ## Sync server
 
