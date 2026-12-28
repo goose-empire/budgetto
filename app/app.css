@@ -65,6 +65,9 @@ button.row b,.row em{transition:color .15s}button.row:hover b{color:var(--acc)}
 .tint[aria-pressed=true],.wrap input:checked+.tint{background:var(--h);color:#10141a;font-weight:600;box-shadow:0 0 14px color-mix(in oklab,var(--h) 55%,transparent)}
 .meter{display:flex;gap:2px;height:8px;border-radius:4px;overflow:hidden;background:var(--up);margin:8px 0}.meter i{background:var(--acc)}.meter .ov{background:var(--over)}
 
+/* Sideways swipes turn the month. */
+#v-list,#v-budget{touch-action:pan-y pinch-zoom}main{overflow-x:clip}
+
 /* Expenses */
 .duebar{background:var(--soft);border-radius:var(--r3);padding:16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
 .sum{display:block;width:100%;padding:0 4px}.sum strong,.hero .big{font-size:var(--t5);line-height:1.1;font-weight:600;letter-spacing:-.07em;font-stretch:75%}.sum p b,.hero p b{font-weight:500}
