@@ -73,6 +73,8 @@ button.row b,.row em{transition:color .15s}button.row:hover b{color:var(--acc)}
 #qprev{display:grid;gap:12px}
 .dstep{display:grid;grid-template-columns:44px minmax(96px,auto) 44px;align-items:center;text-align:center;background:var(--up);border-radius:var(--r2);font-size:var(--t1);flex:none}.dstep button{height:44px;text-align:center;font-size:var(--t3);color:var(--acc)}
 
+.flow{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center}.sum .flow b{display:inline-flex;align-items:center;gap:4px;font-weight:600}.flow svg{width:16px;height:16px}
+
 /* Budget */
 .hero{background:var(--hero);--mut:var(--hmut);--up:#ffffff1c}.hero .big{display:block;margin:4px 0}
 .fbar{display:flex;gap:2px;height:20px;margin:16px 0;border-radius:var(--r1);overflow:hidden}.fbar i{min-width:3px;background:var(--c)}

@@ -18,6 +18,8 @@ let ui={tab:'list',p:null,dlg:null,open:{daily:true},all:false,search:false,quic
 
 // Category hues follow the dropdown colours of the November sheet, evened out for the dark theme: [hue, icon].
 const ICON={Household:['#f7b48f','M4 11l8-7 8 7v9H4z'],Food:['#f58a80','M7 4v7a2 2 0 0 0 4 0V4M9 13v7M16 4c-2 2-2 6 0 8v8'],Shopping:['#c9a8ee','M6 8h12l1 12H5zM9 8a3 3 0 0 1 6 0'],Travel:['#b3df95','M3 12l18-8-6 16-3-6z'],'Car & Transport':['#c2cad3','M4 16v-4l2-5h12l2 5v4zM7 16v2M17 16v2M4 12h16'],Sport:['#d3a05f','M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10'],'Party & Cafe':['#f096c8','M6 4h12l-6 8zM12 12v7M8 20h8'],Health:['#58cc9c','M12 20s-7-4.500-7-10a4 4 0 0 1 7-2.500A4 4 0 0 1 19 10c0 5.500-7 10-7 10z'],Invest:['#73a7fa','M4 17l5-5 4 3 7-8M15 7h5v5'],Donat:['#93c9d8','M4 10h16v10H4zM3 7h18v3H3zM12 7v13'],Work:['#f2d75c','M4 8h16v11H4zM9 8V5h6v3M4 13h16'],trip:['var(--acc)','M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11zM12 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4z'],inst:['var(--acc)','M4 7h16v12H4zM4 11h16M8 4v4M16 4v4'],fixed:['var(--acc)','M5 9a7 7 0 0 1 13-1M19 15a7 7 0 0 1-13 1M18 4v4h-4M6 20v-4h4'],daily:['var(--acc)','M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01']};
+// The arrows for money going out and coming in, the same in the form and under the total.
+const OUT='M7 17L17 7M9 7h8v8',IN='M17 7L7 17M15 17H7V9';
 const svg=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const ico=k=>{const x=ICON[k]||ICON.Shopping;return`<i class="ci" style="--h:${x[0]}">${svg(x[1])}</i>`};
 const tint=c=>`style="--h:${ICON[c][0]}"`;
@@ -102,10 +104,10 @@ function drawBar(){
 }
 const totals=p=>{const rs=S.by[p];return{left:sum(rs),inn:sum(rs.filter(r=>r.a>0)),out:-sum(rs.filter(r=>r.a<0))}};
 function drawList(){
-  const p=ui.p,cur=p===last(),ft=isFut(p),np=shiftM(p,1),dl=days(today(),end(p)),T=totals(p),pl=-sum(S.by[p].filter(r=>r.a<0&&(r.pl||r.d>today())));
+  const p=ui.p,cur=p===last(),ft=isFut(p),np=shiftM(p,1),dl=days(today(),end(p)),T=totals(p);
   $('due').innerHTML=cur&&dl<=3?`<div class="duebar"><span>${$t('Salary in? Usually around {0}',dLab(end(p)))}</span><button class="btn" data-act="start">${$t('Start {0}',mo(np,'a'))}</button></div>`:'';
   if(!inClaude&&!S.rows.length&&!S.fut.length)$('due').innerHTML='<div class="duebar"><span>'+$t('Welcome!')+' '+(Store.canSync&&!Store.email?$t('Sign in to sync your devices, or just add an expense.')+`</span><button class="btn" data-act="signin">${$t('Sign in with Google')}</button>`:$t('Load your backup, or just add your first expense.')+`</span><button class="btn" data-tab="settings">${$t('Bring my budget')}</button>`)+'</div>';
-  $('sum').innerHTML=`<strong class="${T.left<0?'over':''}">${eur(Math.abs(T.left))}</strong> <span>${ft&&T.left>=0?$t('left to spend'):T.left<0?$t('overspent'):$t('left')}</span><div class="meter"><i class="${T.left<0?'ov':''}" style="width:${T.inn?Math.min(100,T.out/T.inn*100):0}%"></i></div><p>${ft?$t('{0} of {1} taken',e0(T.out),e0(T.inn)):$t('{0} of {1} spent',e0(T.out),e0(T.inn))}${pl?' · '+$t('{0} planned',e0(pl)):''}${cur&&dl>0&&T.left>0?' · '+$t('{0} a day',e0(T.left/dl)):''}${ft?' · '+usualLine(T.left):''}</p>`;
+  $('sum').innerHTML=`<strong class="${T.left<0?'over':''}">${eur(Math.abs(T.left))}</strong> <span>${ft&&T.left>=0?$t('left to spend'):T.left<0?$t('overspent'):$t('left')}</span><div class="meter"><i class="${T.left<0?'ov':''}" style="width:${T.inn?Math.min(100,T.out/T.inn*100):0}%"></i></div><p class="flow"><b class="over" role="img" aria-label="${$t('Expenses')}${veiled?'':' '+e0(T.out)}">${svg(OUT)}${e0(T.out)}</b><b class="pos" role="img" aria-label="${$t('Money in')}${veiled?'':' '+e0(T.inn)}">${svg(IN)}${e0(T.inn)}</b>${cur&&dl>0&&T.left>0?`<span>${$t('{0} a day until salary',e0(T.left/dl))}</span>`:''}${ft?`<span>${usualLine(T.left)}</span>`:''}</p>`;
   document.querySelector('.side').hidden=ui.search&&innerWidth<900;$('sbox').hidden=!ui.search;$('sbtn').setAttribute('aria-pressed',ui.search);
   document.querySelector('#qa>label').textContent=ft?$t('Plan for {0}',mo(p,'a')):$t('Add an expense');$('qi').placeholder=ft?$t('car inspection 500'):'kaufland 23,40';
   drawFreq();drawQuick();drawRows();
@@ -450,7 +452,7 @@ const amount=(v)=>`<label class="fl">${$t('Amount')}<span class="eu"><input id="
 const tripPick=t=>{const op=S.trips.filter(x=>x.open),cl=S.trips.filter(x=>!x.open),o=x=>`<option ${t&&tid(x.n)===tid(t)?'selected':''}>${esc(x.n)}</option>`;return`<label class="fl">${$t('Trip')}<select id="ft"><option value="">${$t('None')}</option>${op.map(o).join('')}<option value="+">${$t('New trip…')}</option>${cl.length?`<optgroup label="${$t('Closed')}">${cl.map(o).join('')}</optgroup>`:''}</select></label><label class="fl" id="ftnl" hidden>${$t('Name of the new trip')}<input id="ftn" autocomplete="off"></label>`};
 function txForm(r,pre){
   const e={a:0,n:'',c:'',k:'',t:'',d:today(),...(r||pre)},inc=e.a>0,x=r&&instOf(r),of=x?.of||3,useTot=!x||!!x.tot;
-  open({k:'tx',id:r?.id,touched:!!r||!!pre?.c,of,part:x?.i||1},head(r?$t('Edit'):$t('Add'))+`<div class="seg io"><label><input type="radio" name="ty" id="tye" value="-1" ${inc?'':'checked'}><span>${svg('M7 17L17 7M9 7h8v8')}${$t('Expense')}</span></label><label><input type="radio" name="ty" id="tyi" value="1" ${inc?'checked':''}><span>${svg('M17 7L7 17M15 17H7V9')}${$t('Money in')}</span></label></div>
+  open({k:'tx',id:r?.id,touched:!!r||!!pre?.c,of,part:x?.i||1},head(r?$t('Edit'):$t('Add'))+`<div class="seg io"><label><input type="radio" name="ty" id="tye" value="-1" ${inc?'':'checked'}><span>${svg(OUT)}${$t('Expense')}</span></label><label><input type="radio" name="ty" id="tyi" value="1" ${inc?'checked':''}><span>${svg(IN)}${$t('Money in')}</span></label></div>
   <label class="fl">${$t('What')}<input id="fn" autocomplete="off" value="${esc(nm(e.n))}" placeholder="Kaufland"></label>
   <label class="fl"><span id="fal">${$t('Amount')}</span><span class="eu pm"><input id="fa" class="amt" inputmode="decimal" autocomplete="off" placeholder="0.00" value="${e.a?plain(x?.tot||e.a):''}"></span></label>
   ${chips(e.c)}
