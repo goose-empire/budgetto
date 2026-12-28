@@ -5,7 +5,7 @@ const UK=(()=>{
   // Navigation and page
   'Views':'Розділи','Expenses':'Витрати','Budget':'Бюджет','Year':'Рік','Settings':'Опції','Loading your budget…':'Завантажую бюджет…',
   'Previous month':'Попередній місяць','Next month':'Наступний місяць','Month and its dates':'Місяць і його дати','Search all expenses':'Пошук серед усіх витрат','Search every month':'Пошук за всі місяці',
-  'Months side by side':'Порівняння місяців','Brighter means more spent':'Що яскравіше, то більше витрачено','Hide amounts':'Сховати суми','Theme':'Тема','Language':'Мова','Version {0} · {1} · build {2}':'Версія {0} · {1} · збірка {2}',
+  'Months side by side':'Порівняння місяців','Brighter means more spent':'Що яскравіше, то більше витрачено','Hide amounts':'Сховати суми','Hidden amount':'Сума прихована','Theme':'Тема','Language':'Мова','Version {0} · {1} · build {2}':'Версія {0} · {1} · збірка {2}',
   'Imports':'Імпорт','See an example':'Приклад','Screenshots':'Скриншоти','N26 transaction list. Claude reads it.':'Список операцій N26. Claude прочитає.','N26 CSV file':'CSV-файл N26','Download it on the N26 website':'Завантажте його на сайті N26',
   'Salary and spending':'Зарплата й витрати','This device':'Цей пристрій','Your data':'Ваші дані','Export to Excel':'Експорт в Excel','Type':'Тип','Nothing to export yet.':'Поки нічого експортувати.','Sheet per month':'Аркуш на місяць','Save a backup':'Зберегти копію','Load a backup':'Завантажити копію',
   'Discard changes?':'Відкинути зміни?','What you typed is not saved yet.':'Введене ще не збережено.','Discard':'Відкинути','Keep editing':'Продовжити',

@@ -5,7 +5,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 let veiled=false;try{veiled=localStorage.getItem('budgetto-veil')==='1'}catch{}
 // Runs f with the amounts showing: for what is being typed, and for values that go into fields.
 const bare=f=>{const was=veiled;veiled=false;try{return f()}finally{veiled=was}};
-const covering=o=>{const x=new Intl.NumberFormat('en-IE',o);return{format:v=>veiled?'•••':x.format(v)}},nf=covering({minimumFractionDigits:2,maximumFractionDigits:2}),n0=covering({maximumFractionDigits:0});
+const covering=o=>{const x=new Intl.NumberFormat('en-IE',o);return{format:v=>veiled?o.minimumFractionDigits?'\uE001':'\uE000':x.format(v)}},nf=covering({minimumFractionDigits:2,maximumFractionDigits:2}),n0=covering({maximumFractionDigits:0});
 const eur=(v,sign)=>(v<0?'−\u2060':sign&&v>0?'+':'')+'€'+nf.format(Math.abs(v));
 const loc=()=>lang==='uk'?'uk-UA':'en-GB',cap=x=>x[0].toUpperCase()+x.slice(1);
 const e0=v=>(v<0?'−\u2060':'')+'€'+n0.format(Math.abs(v));
@@ -86,6 +86,13 @@ const lastSalary=()=>{for(const p of[...S.ids].reverse()){const s=S.by[p].find(r
 
 /* ---------- expenses ---------- */
 // Covers the amounts on this device only, and stays that way until the eye is pressed again.
+// The real number never reaches the page: a mark takes its place, and the same made-up digits are drawn there, blurred.
+const smudge=()=>{
+  if(!veiled)return;const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),hit=[];for(let n;n=w.nextNode();)if(/[\uE000\uE001]/.test(n.data))hit.push(n);
+  for(const n of hit){if(n.parentNode.namespaceURI!=='http://www.w3.org/1999/xhtml'){n.data=n.data.replace(/\S*[\uE000\uE001]/g,'');continue}
+    n.replaceWith(...n.data.split(/([−+]?\u2060?€?[\uE000\uE001]%?)/).filter(Boolean).map(t=>{if(!/[\uE000\uE001]/.test(t))return t;const e=document.createElement('bdi');e.className='veil';e.setAttribute('role','img');e.setAttribute('aria-label',$t('Hidden amount'));e.textContent=t.replace('\uE000','248').replace('\uE001','248.50');return e}))}
+};
+new MutationObserver(smudge).observe(document.body,{childList:true,characterData:true,subtree:true});
 function veil(v){veiled=v;document.documentElement.classList.toggle('veiled',v);$('eye').setAttribute('aria-pressed',v);try{localStorage.setItem('budgetto-veil',v?'1':'0')}catch{}}
 veil(veiled);
 function drawBar(){
@@ -212,7 +219,7 @@ async function quickSave(){
 function drawBudget(){
   const p=ui.p,rs=S.by[p],T=totals(p),ft=isFut(p),ms=months(),i=ms.indexOf(p),carry=sum(ms.slice(0,i),q=>sum(S.by[q])),pn=r=>r.pl||ft&&!r.v&&r.s==='daily',o=f=>-sum(rs.filter(r=>r.a<0&&f(r)));
   const seg=[[$t('Fixed costs'),o(r=>r.s==='fixed'),'var(--ink)'],[$t('Instalments'),o(r=>r.s==='inst'),'var(--s2,var(--acc))'],[$t('Daily and trips'),o(r=>r.s!=='fixed'&&r.s!=='inst'&&!pn(r)),'var(--mid)']];if(o(pn))seg.push([$t('Planned'),o(pn),'var(--plan)']);if(T.left>0)seg.push([ft?$t('Left to spend'):$t('Left'),T.left,ft?'var(--good)':'#ffffff26']);
-  $('bhero').innerHTML=`<p class="mut">${ft&&T.left>=0?$t('Left to spend in {0}',mo(p,'l')):T.left<0?$t('Overspent'):p===last()?$t('Left to spend'):$t('Left over')}</p><strong class="big">${eur(Math.abs(T.left))}</strong>${ft?`<p class="mut">${T.left>0?$t('{0} a day',e0(T.left/days(startOf(p,S.starts),end(p))))+' · ':''}${usualLine(T.left)}</p>`:i?`<p class="mut">${$t('Earlier months: {0}',eur(carry,1))}</p>`:''}<div class="fbar">${seg.filter(s=>s[1]>0).map(s=>`<i style="flex:${s[1]} 0 0;--c:${s[2]}" title="${s[0]} ${eur(s[1])}"></i>`).join('')}</div><div class="key">${seg.filter(s=>!ft||s[1]>0).map(s=>`<div><span><i style="--c:${s[2]}"></i>${s[0]}</span><b>${eur(s[1])}</b></div>`).join('')}</div>`;
+  $('bhero').innerHTML=`<p class="mut">${ft&&T.left>=0?$t('Left to spend in {0}',mo(p,'l')):T.left<0?$t('Overspent'):p===last()?$t('Left to spend'):$t('Left over')}</p><strong class="big">${eur(Math.abs(T.left))}</strong>${ft?`<p class="mut">${T.left>0?$t('{0} a day',e0(T.left/days(startOf(p,S.starts),end(p))))+' · ':''}${usualLine(T.left)}</p>`:i?`<p class="mut">${$t('Earlier months: {0}',eur(carry,1))}</p>`:''}<div class="fbar">${seg.filter(s=>s[1]>0).map(s=>`<i style="flex:${s[1]} 0 0;--c:${s[2]}" title="${s[0]}${veiled?'':' '+eur(s[1])}"></i>`).join('')}</div><div class="key">${seg.filter(s=>!ft||s[1]>0).map(s=>`<div><span><i style="--c:${s[2]}"></i>${s[0]}</span><b>${eur(s[1])}</b></div>`).join('')}</div>`;
   const nx=S.fids.filter((q,j)=>j<6||S.fut.some(r=>r.p>=q));
   $('next').innerHTML=`<div class="hd"><h2>${$t('Next months')}</h2><button type="button" class="link" data-act="est">${$t('Usual {0}',e0(everyday()))}</button></div><p class="mut">${$t('Left after fixed costs and plans')}</p>${nx.map(q=>{const v=sum(S.by[q]),g=spare(v),pl=S.by[q].filter(r=>!r.v);return`<button class="row" data-go="${q}" ${q===p?'aria-current="true"':''}><span><b>${mName(q)}</b><small class="${pl.length?'plan':''}">${pl.map(r=>`${esc(r.n)} ${e0(Math.abs(r.a))}`).join(', ')||$t('Nothing planned')}</small></span><em class="${v<0?'over':''}">${eur(v)}<small class="${g<0?'over':''}">${g<0?$t('{0} below usual',e0(-g)):$t('{0} above usual',e0(g))}</small></em></button>`}).join('')}`;
   $('cats').hidden=ft;$('cats').innerHTML=ft?'':CATS.filter(c=>c!=='Work').map(c=>({c,s:-net(p,c),l:limit(c)})).sort((a,b)=>b.s-a.s).map(x=>{const ov=x.l>0&&x.s>x.l,t=Math.max(x.s,x.l,1);return`<button class="cat" data-cat="${esc(x.c)}">${ico(x.c)}<b>${cT(x.c)}</b><b class="${x.s<0?'pos':''}">${x.s<0?eur(-x.s,1):eur(x.s)}</b><div class="meter"><i style="width:${Math.max(0,Math.min(x.s,x.l||x.s))/t*100}%"></i>${ov?`<i class="ov" style="width:${(x.s-x.l)/t*100}%"></i>`:''}</div><small class="${ov?'over':''}">${x.s<0?$t('More in than out'):!x.l?$t('No limit'):ov?$t('{0} over {1}',eur(x.s-x.l),e0(x.l)):$t('{0} left of {1}',eur(x.l-x.s),e0(x.l))}</small></button>`}).join('');
@@ -259,7 +266,7 @@ function drawYearTrips(ids,spend){
   const paid=tr.filter(t=>t.cost>0),plus=tr.filter(t=>t.cost<0),rows=paid.flatMap(t=>t.rows),cost=-sum(rows),mx=paid[0]?.cost||1;
   const share=-sum(rows.filter(r=>!['Work','Donat','Invest'].includes(r.c)))/spend*100,by=CATS.map(c=>[cT(c),-sum(rows.filter(r=>r.c===c)),(ICON[c]||ICON.Shopping)[0]]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
   const seg=by.length>5?[...by.slice(0,4),[$t('Other'),sum(by.slice(4),x=>x[1]),'var(--mid)']]:by;
-  const stat=[[$t('Average a trip'),e0(cost/paid.length)],[$t('Share of spending'),(veiled?'•••':share>0&&share<1?'<1':Math.round(share))+'%']];
+  const stat=[[$t('Average a trip'),e0(cost/paid.length)],[$t('Share of spending'),(veiled?'\uE000':share>0&&share<1?'<1':Math.round(share))+'%']];
   const row=t=>`<button type="button" class="row" data-trip="${esc(t.n)}"><span><b>${esc(t.n)}</b><small>${t.from===t.to?mName(t.from):mShort(t.from)+' – '+mShort(t.to)+' '+t.to.slice(0,4)}</small></span><em class="${t.cost<0?'pos':''}">${eur(-t.cost,1)}</em>${t.cost>0?`<span class="meter"><i style="width:${t.cost/mx*100}%"></i></span>`:''}</button>`;
   $('ytrips').innerHTML=`<div class="hd"><h2>${$t('Trips')}</h2><button type="button" class="link" data-act="trips">${$t('All trips')}</button></div>`
     +`<div class="cols">`+(paid.length?`<div><strong class="fig">${e0(cost)} <span class="mut">${$t(paid.length===1?'on {0} trip':'on {0} trips',paid.length)}</span></strong><div class="key">${stat.map(s=>`<div><span>${s[0]}</span><b>${s[1]}</b></div>`).join('')}</div><div class="fbar">${seg.map(s=>`<i style="flex:${s[1]};--c:${s[2]}"></i>`).join('')}</div><div class="key">${seg.map(s=>`<div><span><i style="--c:${s[2]}"></i>${s[0]}</span><b>${e0(s[1])}</b></div>`).join('')}</div></div>`:'')+`<div>${paid.slice(0,5).map(row).join('')}`
