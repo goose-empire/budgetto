@@ -21,7 +21,7 @@
     <button data-tab="year"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>Year</button>
     <button data-tab="settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9M16 4.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM8 14.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5z"/></svg><span>Settings</span></button>
   </nav>
-  <div class="seg" id="langs" role="radiogroup" aria-label="Language"><label><input type="radio" name="lang" value="en" aria-label="English" checked><span>EN</span></label><label><input type="radio" name="lang" value="uk" aria-label="Українська"><span>UA</span></label></div>
+  <div class="seg langs" id="langs" role="radiogroup" aria-label="Language"><label><input type="radio" name="lang" value="en" aria-label="English" checked><span>EN</span></label><label><input type="radio" name="lang" value="uk" aria-label="Українська"><span>UA</span></label></div>
 </claude-header>
 <p id="status" role="status">Loading your budget…</p>
 
@@ -66,6 +66,7 @@
 <section id="v-settings" hidden>
   <div id="set">
     <div class="card"><h2>Theme</h2><div id="themes"></div></div>
+    <div class="card" id="plang"><h2 id="langt">Language</h2><div class="seg langs" role="radiogroup" aria-labelledby="langt"><label><input type="radio" name="plang" value="en" checked><span>English</span></label><label><input type="radio" name="plang" value="uk"><span lang="uk">Українська</span></label></div></div>
     <div class="duo">
       <div class="card"><div class="hd"><h2>Imports</h2><button class="link" data-act="sample">See an example</button></div>
         <p class="mut" id="cover"></p>
