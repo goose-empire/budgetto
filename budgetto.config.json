@@ -1,4 +1,9 @@
 {
   "base": "budgetto",
-  "firebase": null
+  "firebase": {
+    "apiKey": "AIzaSyC_GrkOwrufb7RLv8RzedljahbYGLExSRY",
+    "authDomain": "budgetto-943b0.firebaseapp.com",
+    "projectId": "budgetto-943b0",
+    "appId": "1:223453477757:web:e4c5bd339fa798f5f9ea14"
+  }
 }
