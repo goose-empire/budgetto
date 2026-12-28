@@ -374,11 +374,11 @@ function txForm(r,pre){
   open({k:'tx',id:r?.id,touched:!!r||!!pre?.c,of,part:x?.i||1},head(r?'Edit':'Add')+`<div class="seg"><label><input type="radio" name="ty" id="tye" value="-1" ${inc?'':'checked'}><span>Expense</span></label><label><input type="radio" name="ty" id="tyi" value="1" ${inc?'checked':''}><span>Money in</span></label></div>
   <label class="fl"><span id="fal">Amount in euro</span><input id="fa" class="amt" inputmode="decimal" autocomplete="off" placeholder="0.00" value="${e.a?plain(x?.tot||e.a):''}"></label>
   <label class="fl">What<input id="fn" autocomplete="off" value="${esc(e.n)}" placeholder="Kaufland"></label>
-  <div class="box"><label class="sw"><span><b>Instalments</b></span><input type="checkbox" id="fsw" ${x||pre?.inst?'checked':''}></label>
-  <div id="fi"><div class="seg"><label><input type="radio" name="im" id="imt" value="t" ${useTot?'checked':''}><span>Total</span></label><label><input type="radio" name="im" id="imp1" value="m" ${useTot?'':'checked'}><span>Monthly</span></label></div><div class="step"><button type="button" data-of="-1" aria-label="Fewer months">−</button><span id="fof" aria-live="polite"></span><button type="button" data-of="1" aria-label="More months">+</button></div><div class="wrap">${[3,6,10,12,24].map(n=>`<button type="button" class="chip" data-ofs="${n}" aria-label="${n} months">${n}</button>`).join('')}</div><p id="fip"></p></div></div>
   ${chips(e.c)}
   ${e.pl?`<div class="two"><label class="fl">Planned for<select id="fm">${[...new Set([...Array.from({length:25},(_,i)=>shiftM(last(),i)),e.p])].sort().map(m=>`<option value="${m}" ${m===e.p?'selected':''}>${mShort(m)} ${m.slice(0,4)}</option>`).join('')}</select></label>`:''}<label class="fl">${e.pl?'Day, once paid':'Date'}<input type="date" id="fd" value="${esc(e.d||'')}"></label>${e.pl?'</div>':''}${tripPick(e.t)}
-  <label class="fl">Note<input id="fk" autocomplete="off" value="${esc(r?noteOf(r):e.k)}"></label><p class="mut" id="goes"></p>${foot(r?'Save':'Add',!!r)}`);
+  <label class="fl">Note<input id="fk" autocomplete="off" value="${esc(r?noteOf(r):e.k)}"></label>
+  <div class="box"><label class="sw"><span><b>Instalments</b></span><input type="checkbox" id="fsw" ${x||pre?.inst?'checked':''}></label>
+  <div id="fi"><div class="seg"><label><input type="radio" name="im" id="imt" value="t" ${useTot?'checked':''}><span>Total</span></label><label><input type="radio" name="im" id="imp1" value="m" ${useTot?'':'checked'}><span>Monthly</span></label></div><div class="step"><button type="button" data-of="-1" aria-label="Fewer months">−</button><span id="fof" aria-live="polite"></span><button type="button" data-of="1" aria-label="More months">+</button></div><div class="wrap">${[3,6,10,12,24].map(n=>`<button type="button" class="chip" data-ofs="${n}" aria-label="${n} months">${n}</button>`).join('')}</div><p id="fip"></p></div></div><p class="mut" id="goes"></p>${foot(r?'Save':'Add',!!r)}`);
   goes();inst();if(!r&&!e.a)$('fa').focus();
 }
 const formP=()=>{const d=$('fd').value,r=ui.dlg.id&&all().find(x=>x.id===ui.dlg.id);return d&&!(r?.keep&&r.d===d)?per(d):$('fm')?.value||(r?r.p:last())};
@@ -520,7 +520,7 @@ document.addEventListener('click',e=>{
 });
 async function busy(b,f){if(b?.disabled)return;if(b)b.disabled=true;try{await f()}catch(e){if($('err'))$('err').textContent='Not saved: '+(e.message||e.code)+'. Try again.';else fail(e)}if(b)b.disabled=false}
 $('f').addEventListener('submit',e=>{e.preventDefault();$('err').textContent='';busy($('f').querySelector('.act .btn:last-child'),submit)});
-$('f').addEventListener('input',e=>{const i=e.target.id;if(e.target.name==='c')ui.dlg.touched=true;if(ui.dlg?.k!=='tx')return;if(i==='fn')suggest();if(i==='fd'||i==='fm')goes();if(i==='ft')$('ftnl').hidden=$('ft').value!=='+';inst()});
+$('f').addEventListener('input',e=>{const i=e.target.id;if(e.target.name==='c')ui.dlg.touched=true;if(ui.dlg?.k!=='tx')return;if(i==='fn')suggest();if(i==='fd'||i==='fm')goes();if(i==='ft')$('ftnl').hidden=$('ft').value!=='+';inst();if(i==='fsw'&&e.target.checked)$('fi').scrollIntoView({block:'center',behavior:calm.matches?'auto':'smooth'})});
 $('qa').addEventListener('submit',e=>{e.preventDefault();busy($('qgo'),quickSave).then(()=>drawQuick())});
 $('qi').addEventListener('input',()=>{if(!$('qi').value)$('qi').inputMode='text';ui.quick={trip:ui.quick.trip,c:ui.quick.c,d:ui.quick.d,m:ui.quick.m};drawQuick()});
 $('dlg').addEventListener('close',()=>ui.dlg=null);
