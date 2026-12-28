@@ -77,7 +77,9 @@ button.row b,.row em{transition:color .15s}button.row:hover b{color:var(--acc)}
 .sum{padding:4px 4px 8px}.sum .meter{margin:16px 0 12px}
 #qa{display:grid;gap:12px;box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--acc) 34%,transparent),0 0 24px color-mix(in oklab,var(--acc) 24%,transparent);transition:box-shadow .25s}#qa:focus-within{box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--acc) 55%,transparent),0 0 24px color-mix(in oklab,var(--acc) 36%,transparent)}#qa>label{font-weight:600;font-size:var(--t3);line-height:1.35;letter-spacing:-.03em}.qrow{display:flex;gap:8px}.qrow .one{flex:1}
 #qprev{display:grid;gap:12px}
-.dstep{display:grid;grid-template-columns:44px minmax(96px,auto) 44px;align-items:center;text-align:center;background:var(--up);border-radius:var(--r2);font-size:var(--t1);flex:none}.dstep button{height:44px;text-align:center;font-size:var(--t3);color:var(--acc)}
+/* The way to the full form: stays in sight when the row has to scroll. */
+.chip.more{flex:1 0 auto;gap:4px;position:sticky;right:0;font-weight:600;color:var(--acc);background:color-mix(in oklab,var(--acc) 16%,var(--card));box-shadow:inset 0 0 0 1.5px color-mix(in oklab,var(--acc) 75%,transparent)}
+.dstep{display:grid;grid-template-columns:44px minmax(80px,auto) 44px;align-items:center;text-align:center;background:var(--up);border-radius:var(--r2);font-size:var(--t1);flex:none}.dstep button{height:44px;text-align:center;font-size:var(--t3);color:var(--acc)}
 
 .flow{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center}.sum .flow b{display:inline-flex;align-items:center;gap:4px;font-weight:600}.flow svg{width:16px;height:16px}.flow>span{margin-left:auto}
 
