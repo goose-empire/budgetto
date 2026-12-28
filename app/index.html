@@ -74,7 +74,7 @@
       </div>
       <div class="card"><h2>Salary and spending</h2><div id="srows"></div></div>
       <div class="card" id="device" hidden><h2>This device</h2><div id="devrows"></div></div>
-      <div class="card"><h2>Your data</h2><button class="row" data-act="export"><i class="ci" style="--h:var(--acc)"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M4 20h16"/></svg></i><span><b>Export as CSV</b><small>Sheet per month</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><button class="row" data-act="backup"><i class="ci" style="--h:var(--acc)"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"/></svg></i><span><b>Save a backup</b></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><label class="row drop"><input type="file" id="restore" accept=".json,application/json,.csv,text/csv"><i class="ci" style="--h:var(--acc)"><svg viewBox="0 0 24 24"><path d="M12 20V9M7 13l5-5 5 5M4 4h16"/></svg></i><span><b>Load a backup</b></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></label></div>
+      <div class="card"><h2>Your data</h2><button class="row" data-act="export"><i class="ci" style="--h:var(--acc)"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M4 20h16"/></svg></i><span><b>Export to Excel</b><small>Sheet per month</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><button class="row" data-act="backup"><i class="ci" style="--h:var(--acc)"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"/></svg></i><span><b>Save a backup</b></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><label class="row drop"><input type="file" id="restore" accept=".json,application/json,.csv,text/csv"><i class="ci" style="--h:var(--acc)"><svg viewBox="0 0 24 24"><path d="M12 20V9M7 13l5-5 5 5M4 4h16"/></svg></i><span><b>Load a backup</b></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></label></div>
     </div>
     <p class="mut" id="ver"></p>
   </div>
@@ -88,6 +88,7 @@
 <div id="toast" role="status" hidden></div>
 <script src="i18n.js"></script>
 <script src="core.js"></script>
+<script src="xlsx.js"></script>
 <script src="store.js"></script>
 <script src="app.js"></script>
 </body>

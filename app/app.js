@@ -505,10 +505,14 @@ async function del(){
   else{const{id,...o}=raw[d.k].find(r=>r.id===d.id);await db.doc(d.k+'/'+id).delete();shut();toast($t('Deleted {0}',nm(o.n)),()=>put(d.k+'/'+id,o))}
 }
 const shut=()=>{ui.dlg=null;$('dlg').close()};
-async function exportCSV(){
-  const q=v=>{v=String(v??'');if(/^[=+@-]/.test(v)&&isNaN(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
-  const data='\uFEFF'+[['Month','Date','Type','Position','Amount','Category','Trip','Note'],...all().sort((a,b)=>a.p<b.p?-1:a.p>b.p?1:0).map(r=>[r.p,r.d||'',r.a>=0?'Income':'Expense',r.n,r.a.toFixed(2),r.c,r.t,r.k])].map(r=>r.map(q).join(',')).join('\n');
-  await deliver('budget.csv','text/csv',data);
+// One sheet for each month that holds entries, the newest first.
+async function exportExcel(){
+  const KIND={fixed:'Fixed costs',inst:'Instalments',daily:'Daily'},by=new Map();for(const r of all())by.has(r.p)?by.get(r.p).push(r):by.set(r.p,[r]);
+  const sheets=[...by].sort((a,b)=>a[0]<b[0]?1:-1).map(([p,rs])=>{
+    const x=[...rs].sort((a,b)=>(dueOf(a)||'').localeCompare(dueOf(b)||'')).map(r=>[dueOf(r)?{date:dueOf(r)}:'',nm(r.n),$t(r.c),r2(r.a),r.a>0?$t('Money in'):$t(r.pl?'Planned':KIND[r.s]||'Daily'),r.t||'',[instOf(r)?$t('part {0} of {1}',instOf(r).i,instOf(r).of):'',noteOf(r)].filter(Boolean).join(', ')]);
+    return{name:mName(p),widths:[12,32,18,14,18,18,40],rows:[[$t('Date'),$t('What'),$t('Category'),$t('Amount'),$t('Type'),$t('Trip'),$t('Note')],...x,['',$t('Left'),'',{sum:`D2:D${x.length+1}`,v:sum(rs)}]]}});
+  if(!sheets.length)return toast($t('Nothing to export yet.'));
+  await deliver('budgetto.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',xlsx(sheets));
 }
 
 /* ---------- wiring ---------- */
@@ -557,7 +561,7 @@ document.addEventListener('click',e=>{
   if(a==='search'){ui.search=!ui.search;$('q').value='';drawList();if(ui.search)$('q').focus()}
   if(a==='trips')tripsSheet();if(a==='newinst')txForm(null,{inst:true});
   if(a==='dates')dateForm();if(a==='start')startForm();if(a==='newfixed')fixedForm();if(a==='newdebt')debtForm();if(a==='close')leave();if(a==='keep')$('ask').close();if(a==='discard'){$('ask').close();shut()}
-  if(a==='del')busy(b,del);if(a==='export')exportCSV();
+  if(a==='del')busy(b,del);if(a==='export')exportExcel();
   if(a==='sample'){ui.err='';analyse(readN26(sample()).rows,{sample:true});drawImport();scrollTo(0,0)}
   if(a==='bankcancel'){bank=null;ui.err='';drawImport();scrollTo(0,0)}
   if(a==='banksave')saveBank(b);

@@ -42,3 +42,8 @@ test('every text has a Ukrainian version',()=>{
   A.deepEqual([...used,...thrown,...shown].filter(k=>!has(k)),[]);
   for(const[k,v]of Object.entries(UK))if(typeof v==='string')A.deepEqual((v.match(/\{\d\}/g)||[]).sort(),(k.match(/\{\d\}/g)||[]).sort(),k);
 });
+test('the Excel file holds a sheet per month',()=>{
+  const{xlsx}=require('../app/xlsx.js'),b=Buffer.from(xlsx([{name:'January 2027',widths:[9,9],rows:[['Date','A & B'],[{date:'2026-12-28'},-4.5],['',{sum:'B2:B2',v:-4.5}]]},{name:'January 2027',widths:[9],rows:[['x']]}])),t=b.toString();
+  A.equal(b.readUInt32LE(0),0x04034b50);A.equal(b.readUInt16LE(b.length-12),7);
+  for(const x of['name="January 2027"','name="January 2027 2"','A &amp; B','<v>46384</v>','<f>SUM(B2:B2)</f><v>-4.5</v>'])A.ok(t.includes(x),x);
+});
