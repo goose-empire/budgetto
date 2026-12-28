@@ -146,7 +146,7 @@ function drawRows(){
     h+=chap(k,icon,title,chk?n===due.length?`<span class="allok ${since<1200&&due.some(r=>r.id===ui.tick.id)?'pop':''}" style="--t:${-since}ms">${$t('All charged')}</span>`:$t('{0} of {1} charged',n,due.length):sub,rs,()=>rs.map(r=>chk&&due.includes(r)?tick(r):rowHTML(r)).join(''));
   };
   ticks('inst','inst',$t('Instalments'),ins,ft?$t('{0} in {1}',ins.length,mo(ui.p,'l')):$t('{0} this month',ins.length));
-  ticks('fixed','fixed',$t('Salary and fixed costs'),fx,$t('{0} entries',fx.length));
+  ticks('fixed','fixed',$t('Fixed'),fx,$t('{0} entries',fx.length));
   // Closed trips of this month share one section, folded away until it is opened.
   if(closed.length){const g=new Map();for(const r of closed){const k=tid(r.t);g.has(k)||g.set(k,[]);g.get(k).push(r)}
     h+=chap('trips','trip',$t('Trips'),[...g.values()].map(v=>esc(v[0].t)).join(', '),closed,()=>[...g.values()].map(v=>`<div class="dayh"><span>${esc(v[0].t)}</span><span>${eur(sum(v),1)}</span></div>${v.sort((a,b)=>(b.d||'').localeCompare(a.d||'')).map(r=>rowHTML(r)).join('')}`).join(''))}
