@@ -182,7 +182,7 @@ function menu(el,opener,box,fill,pick){
     s.maxHeight=H+'px';s.left=Math.max(12,Math.min(b.left,innerWidth-(el.offsetWidth||288)-12))+'px';s.top=(up?b.top-8-H:b.bottom+8)+'px';el.classList.toggle('up',up)};
   const move=e=>{if(el.matches(':popover-open')&&!(e.target instanceof Node&&el.contains(e.target))){const y=el.scrollTop;put();el.scrollTop=y}};
   el.addEventListener('beforetoggle',e=>{if(e.newState==='open'){el.innerHTML=fill(opener());put()}});
-  el.addEventListener('toggle',e=>{const o=e.newState==='open';opener()?.setAttribute('aria-expanded',o);if(!o)return;put();const c=el.querySelector('[aria-checked=true]');if(c){el.scrollTop=c.offsetTop-el.clientHeight/2+26;c.focus({preventScroll:true})}});
+  el.addEventListener('toggle',e=>{const o=e.newState==='open';const b=opener();if(b?.hasAttribute('aria-haspopup'))b.setAttribute('aria-expanded',o);if(!o)return;put();const c=el.querySelector('[aria-checked=true]')||items()[0];if(c){el.scrollTop=c.offsetTop-el.clientHeight/2+26;c.focus({preventScroll:true})}});
   el.addEventListener('keydown',e=>{
     const l=items(),i=l.indexOf(document.activeElement),d={ArrowDown:1,ArrowUp:-1}[e.key];
     if(e.key==='Escape'){e.preventDefault();e.stopPropagation();return el.hidePopover()}
@@ -586,12 +586,45 @@ async function submit(){
     toast($t('{0} started',mName(d.np,'a')),async()=>{await db.doc('months/'+d.np).delete();for(const r of pl)await db.doc('tx/'+r.id).delete();await db.doc('tx/'+d.np+'-salary').delete()});
   }
 }
-async function del(){
-  const d=ui.dlg;
+async function del(d=ui.dlg){
   if(d.k==='tx'){const o=all().find(r=>r.id===d.id),undo=await commit([[d.id,null]]);shut();toast($t('Deleted {0}',nm(o.n)),undo)}
   else{const{id,...o}=raw[d.k].find(r=>r.id===d.id);await db.doc(d.k+'/'+id).delete();shut();toast($t('Deleted {0}',nm(o.n)),()=>put(d.k+'/'+id,o))}
 }
 const shut=()=>{ui.dlg=null;$('dlg').close()};
+// Holding a row (or a right click) opens its actions. The menu is opened while the finger is still down, so it handles its own closing.
+{
+  const el=$('amenu'),app=$('app'),ROW='[data-edit],[data-fixed],[data-debt]',isOpen=()=>el.matches(':popover-open');let act=null,eat=false,hold=0,from=null,watch=null;
+  const DO={edit:'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3',again:'M5 12a7 7 0 0 1 12-5l2 2M19 4v5h-5M19 12a7 7 0 0 1-12 5l-2-2M5 20v-5h5',cat:'M4 12V4h8l8 8-8 8zM8 8h.01',del:'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13'};
+  const it=(v,ic,t,cls='')=>`<button type="button" role="menuitem" class="${cls}" data-pick="${v}">${mIcon(ic)}<b>${t}</b></button>`;
+  const show=(row,touch)=>{
+    clearTimeout(hold);const D=row.dataset;if(D.edit){const r=all().find(x=>x.id===D.edit);if(!r)return;act={row,r}}else act={row,k:D.fixed?'fixed':'debt',id:D.fixed||D.debt};
+    if(touch){eat=true;navigator.vibrate?.(12)}el.showPopover()};
+  menu(el,()=>act?.row.isConnected?act.row:null,o=>{const b=o.getBoundingClientRect();return{left:b.left,top:b.top+6,bottom:b.bottom-6,width:b.width}},()=>{
+    const r=act.r;if(act.cats)return CATS.map(c=>mItem(c,c===r.c,ico(c),cT(c))).join('');
+    const day=r&&r.s==='daily'&&!r.pl&&!isFut(r.p),t=day&&(r.t||shownTrip());
+    return it('edit',DO.edit,$t('Edit'))+(day?it('again',DO.again,$t('Repeat today')):'')+(r?it('cat',DO.cat,$t('Change category')):'')+(t?it('trip',r.t?'M6 6l12 12M18 6L6 18':ICON.trip[1],$t(r.t?'Take out of {0}':'Add to {0}',esc(t))):'')+it('del',DO.del,$t('Delete'),'del');
+  },v=>busy(null,async()=>{
+    const{r,k,id,cats}=act,n=r&&nm(r.n),save=async(x,m)=>toast(m,await commit([[r.id,{...clean(r),...x}]]));
+    if(cats)return v!==r.c&&save({c:v},`${n}: ${$t(v)}`);
+    if(v==='edit')return r?txForm(r):k==='fixed'?fixedForm(raw.fixed.find(x=>x.id===id)):debtForm(raw.debt.find(x=>x.id===id));
+    if(v==='cat'){act.cats=true;return el.showPopover()}
+    if(v==='trip'){const t=r.t?'':shownTrip();return save({t},`${n}: ${t||$t('No trip')}`)}
+    if(v==='del')return del(r?{k:'tx',id:r.id}:{k,id});
+    if(v==='again'){const d=today(),p=per(d),undo=await commit([[newId(),{n:r.n,a:r.a,c:r.c,s:'daily',t:S.trips.some(x=>x.open&&x.n===r.t)?r.t:'',k:'',d,p,ts:Date.now()}]]);toast($t('{0} {1} added to {2}',n,eur(r.a,1),$t(r.c)),undo)}
+  }));
+  el.addEventListener('beforetoggle',e=>{
+    const on=e.newState==='open';act?.row.classList.toggle('held',on);
+    // The phone's back button closes the menu, not the app.
+    if(on&&!watch&&window.CloseWatcher){watch=new CloseWatcher();watch.onclose=()=>{watch=null;if(isOpen())el.hidePopover()}}else if(!on&&watch){const w=watch;watch=null;w.destroy()}});
+  const stop=()=>{clearTimeout(hold);from=null};
+  app.addEventListener('touchstart',e=>{stop();const row=e.target.closest(ROW);if(!row||e.touches.length>1)return;from=e.touches[0];hold=setTimeout(()=>{from=null;if(row.isConnected&&!isOpen())show(row,true)},450)},{passive:true});
+  app.addEventListener('touchmove',e=>{if(from&&Math.hypot(e.touches[0].clientX-from.clientX,e.touches[0].clientY-from.clientY)>10)stop()},{passive:true});
+  for(const t of['touchend','touchcancel'])app.addEventListener(t,stop,{passive:true});
+  app.addEventListener('contextmenu',e=>{const row=e.target.closest(ROW);if(!row)return;e.preventDefault();if(!isOpen())show(row,e.pointerType==='touch')});
+  // The tap that closes the menu, or lifts the finger after a hold, does nothing else.
+  document.addEventListener('pointerdown',e=>{eat=isOpen()&&!el.contains(e.target);if(eat)el.hidePopover()},true);
+  document.addEventListener('click',e=>{if(!eat)return;eat=false;e.preventDefault();e.stopImmediatePropagation()},true);
+}
 // One sheet for each month that holds entries, the newest first.
 async function exportExcel(){
   const KIND={fixed:'Fixed costs',inst:'Instalments',daily:'Daily'},by=new Map();for(const r of all())by.has(r.p)?by.get(r.p).push(r):by.set(r.p,[r]);
@@ -630,7 +663,7 @@ function turn(n,dx){const p=months()[months().indexOf(ui.p)+n];if(!p)return fals
     s={x0:t.clientX,y0:t.clientY,t:e.timeStamp,x:0,on:false};
   },{passive:true});
   app.addEventListener('touchmove',e=>{
-    if(!s)return;const t=e.touches[0],x=t.clientX-s.x0,y=t.clientY-s.y0;
+    if(!s||$('amenu').matches(':popover-open'))return;const t=e.touches[0],x=t.clientX-s.x0,y=t.clientY-s.y0;
     if(!s.on){if(Math.abs(y)>10&&Math.abs(y)>=Math.abs(x)){s=null;return}if(Math.abs(x)<12||Math.abs(x)<Math.abs(y)*1.4)return;s.on=true}
     const more=months()[months().indexOf(ui.p)+(x<0?1:-1)];s.d=x;s.x=x*(more?.6:.2);view().style.transform=`translateX(${s.x}px)`;
   },{passive:true});

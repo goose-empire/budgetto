@@ -76,6 +76,7 @@ button.row b,.row em{transition:color .15s}button.row:hover b{color:var(--acc)}
 .menu button{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:0 8px;border-radius:var(--r2);transition:background-color .15s}.menu button:active{background:var(--line)}.menu .ci{width:36px;height:36px;flex:none}.menu b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}.menu em{font-style:normal;font-size:var(--t1);color:var(--mut);white-space:nowrap}.menu .none{background:var(--line);color:var(--mut)}
 .menu .ok{width:20px;height:20px;flex:none;color:var(--acc);opacity:0}.menu [aria-checked=true] b{font-weight:600}.menu [aria-checked=true] .ok{opacity:1}.menu .all{color:var(--mut)}.menu .all b{font-size:var(--t1)}
 @media(hover:hover){.menu button:hover{background:var(--line)}}
+.menu .del,.menu .del .none{color:var(--over)}#app .row{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.row.held{background:var(--up);border-radius:var(--r2);box-shadow:-8px 0 var(--up),8px 0 var(--up)}
 .menu p{padding:12px 8px 4px;margin:0;font-size:var(--t1);color:var(--mut)}.menu.wide button{min-height:48px}.menu [aria-checked=false] b+.ok{display:none}
 .sel{position:relative;display:grid}.sel>button{position:absolute;inset:0;z-index:1;border-radius:var(--r2)}
 .meter{display:flex;gap:2px;height:8px;border-radius:4px;overflow:hidden;background:var(--up);margin:8px 0}.meter i{background:var(--acc)}.meter .ov{background:var(--over)}
