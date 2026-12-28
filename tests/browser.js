@@ -4,8 +4,10 @@ const A=(x,m)=>{console.log(x?'ok  ':'FAIL',m);if(!x)process.exitCode=1},U='http
 const demo={app:'budgetto',version:1,docs:{'history/2026-11':{rows:[{id:'h1',n:'Salary',a:2500,c:'Work',s:'fixed',t:'',k:''},{id:'h2',n:'Rent',a:-900,c:'Household',s:'fixed',t:'',k:''},{id:'h3',n:'Supermarket',a:-320,c:'Food',s:'daily',t:'',k:''}]},'history/2026-12':{rows:[{id:'d1',n:'Salary',a:2500,c:'Work',s:'fixed',t:'',k:''},{id:'d2',n:'Rent',a:-900,c:'Household',s:'fixed',t:'',k:''}]},'fixed/rent':{n:'Rent',a:-900,c:'Household'}}};
 (async()=>{
   const pages=await serve(8788),b=await chromium.launch(process.env.CHROME?{executablePath:process.env.CHROME,args:['--no-sandbox']}:{});
-  const device=async(w,h)=>{const x=await b.newContext({viewport:{width:w,height:h},reducedMotion:'reduce',timezoneId:'Europe/Berlin',permissions:['clipboard-read','clipboard-write']}),p=await x.newPage();p.setDefaultTimeout(6000);
+  const device=async(w,h)=>{const x=await b.newContext({viewport:{width:w,height:h},reducedMotion:'reduce',serviceWorkers:'allow',timezoneId:'Europe/Berlin',permissions:['clipboard-read','clipboard-write']}),p=await x.newPage();await x.route('https://accounts.google.com/**',google);p.setDefaultTimeout(6000);
     p.on('pageerror',e=>A(false,'page error '+e.message));p.on('console',m=>{if(/Content Security|Refused/.test(m.text()))A(false,m.text())});await p.clock.setFixedTime(new Date('2026-12-28T10:00:00Z'));return{x,p,sum:()=>p.textContent('#sum'),add:async t=>{await p.click('nav [data-tab=list]');await p.fill('#qi',t);await p.press('#qi','Enter');await p.waitForFunction(()=>!document.querySelector('#qi').value)},shot:n=>p.screenshot({path:`${shots}/${n}.png`,animations:'disabled'})}};
+  // Stands in for Google's page: signs in at once and sends the browser back.
+  const google=(r,q)=>{const u=new URL(q.url()).searchParams,j=o=>Buffer.from(JSON.stringify(o)).toString('base64url'),t=[j({alg:'none'}),j({iss:'https://accounts.google.com',sub:'one',email:'one@example.com',email_verified:true,nonce:u.get('nonce')}),''].join('.');return r.fulfill({contentType:'text/html',body:`<script>location.replace(${JSON.stringify(u.get('redirect_uri')+(deny?'#error=access_denied':'#state='+u.get('state')+'&id_token='+t))})</script>`})};let deny=false;
   const pc=await device(1280,860),ph=await device(390,844);
   await pc.p.goto(U);await pc.p.waitForSelector('#app:not([hidden])');A((await pc.p.textContent('#due')).includes('Welcome'),'first start');await pc.shot('welcome');
   await pc.p.click('nav [data-tab=settings]');A(await pc.p.isHidden('#shotbox'),'screenshot reading only inside Claude');
@@ -14,8 +16,10 @@ const demo={app:'budgetto',version:1,docs:{'history/2026-11':{rows:[{id:'h1',n:'
   await pc.p.reload();await pc.p.waitForSelector('#app:not([hidden])');A((await pc.sum()).includes('1,590.00'),'kept after reload');
   A(await pc.p.evaluate(async()=>(await fetch('manifest.webmanifest')).ok&&!!(await navigator.serviceWorker.ready).active),'manifest and offline worker');
   // sync
-  const synced=d=>d.p.waitForFunction(()=>Store.state==='idle'),login=async d=>{await d.p.click('[data-act=signin]');await synced(d);await d.p.waitForSelector('#v-list:not([hidden])')};
-  await pc.p.click('nav [data-tab=settings]');await pc.shot('settings');await login(pc);await pc.p.click('nav [data-tab=settings]');A((await pc.p.textContent('#devrows')).includes('one@example.com'),'signed in');await pc.shot('signed-in');
+  const synced=d=>d.p.waitForFunction(()=>typeof Store==='object'&&Store.state==='idle'),login=async d=>{await d.p.click('[data-act=signin]');await synced(d);await d.p.waitForSelector('#v-list:not([hidden])')};
+  await pc.p.click('nav [data-tab=settings]');await pc.shot('settings');
+  deny=true;await pc.p.click('[data-act=signin]');await pc.p.waitForFunction(()=>document.querySelector('#toast')?.textContent.includes('cancelled'));A(!pc.p.url().includes('#'),'cancelled sign-in changes nothing');deny=false;await pc.p.click('nav [data-tab=settings]');
+  await login(pc);await pc.p.click('nav [data-tab=settings]');A((await pc.p.textContent('#devrows')).includes('one@example.com')&&!pc.p.url().includes('#'),'signed in, token gone from the address');await pc.p.goto(U+'?x=1#state=x&id_token=a.b.c');await pc.p.waitForFunction(()=>document.querySelector('#toast')?.textContent.includes('not finished'));A(true,'a foreign sign-in link is refused');await pc.p.click('nav [data-tab=settings]');await pc.shot('signed-in');
   await ph.p.goto(U);await ph.p.waitForSelector('#due [data-act=signin]');await ph.shot('welcome-phone');await login(ph);
   A((await ph.sum()).includes('1,590.00'),'phone has the budget');await ph.shot('phone');await ph.add('dm 5');await ph.p.waitForTimeout(1300);await synced(ph);await pc.p.evaluate(()=>Store.sync());await pc.p.click('nav [data-tab=list]');A((await pc.sum()).includes('1,585.00'),'phone to PC');
   // offline on both sides, then together again

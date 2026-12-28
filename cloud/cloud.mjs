@@ -1,20 +1,16 @@
 // Google sign-in and Firestore, bundled into cloud.js. Loaded only when a Firebase project is set up.
 import{initializeApp}from'firebase/app';
-import{initializeAuth,connectAuthEmulator,indexedDBLocalPersistence,browserPopupRedirectResolver,GoogleAuthProvider,signInWithPopup,signInWithCredential,signOut}from'firebase/auth';
+import{initializeAuth,connectAuthEmulator,indexedDBLocalPersistence,OAuthProvider,signInWithCredential,signOut}from'firebase/auth';
 import{getFirestore,connectFirestoreEmulator,collection,doc,query,where,orderBy,limit,startAfter,getDocs,writeBatch,serverTimestamp,Timestamp}from'firebase/firestore/lite';
 
-export function connect({emulator,...conf}){
+export function connect({emulator,googleClientId,...conf}){
   const app=initializeApp(conf),fs=getFirestore(app);
-  // Preparing the popup early keeps phones from blocking it.
-  const auth=initializeAuth(app,{persistence:indexedDBLocalPersistence,popupRedirectResolver:browserPopupRedirectResolver});
+  const auth=initializeAuth(app,{persistence:indexedDBLocalPersistence});
   if(emulator){connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true});connectFirestoreEmulator(fs,'127.0.0.1',8085)}
   const who=u=>u&&{uid:u.uid,email:u.email||''},docs=()=>collection(fs,'users',auth.currentUser.uid,'docs');
   return{
     async user(){await auth.authStateReady();return who(auth.currentUser)},
-    async signIn(){
-      if(emulator)return who((await signInWithCredential(auth,GoogleAuthProvider.credential(JSON.stringify(emulator)))).user);
-      const g=new GoogleAuthProvider;g.setCustomParameters({prompt:'select_account'});return who((await signInWithPopup(auth,g)).user);
-    },
+    signIn:async(idToken,rawNonce)=>who((await signInWithCredential(auth,new OAuthProvider('google.com').credential({idToken,rawNonce}))).user),
     signOut:()=>signOut(auth),
     // Everything stored after [seconds, nanos], oldest first.
     async pull(from){

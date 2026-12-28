@@ -240,9 +240,8 @@ function drawDevice(){
   $('devrows').innerHTML=rows;$('device').hidden=!rows;
 }
 const accountForm=()=>open({k:'account'},head('Account')+`<p>${esc(Store.email)}</p><p class="mut">Signing out removes the budget from this device. It stays in your account.</p><p class="err" id="err" role="alert"></p><div class="act"><button type="button" class="btn sec" data-act="signout">Sign out</button><button type="button" class="btn" data-act="close">Done</button></div>`);
-async function signIn(b){
-  b.disabled=true;try{if(await Store.signIn()){ui.p=null;build();go('list');toast('Signed in. Your budget syncs now.')}}catch(e){toast(e.message)}finally{b.disabled=false}
-}
+const signIn=b=>{b.disabled=true;Store.signIn().catch(e=>{b.disabled=false;toast(e.message)})};
+async function signedIn(hash){toast('Signing in…');try{if(await Store.finish(hash)){ui.p=null;build();go('list');toast('Signed in. Your budget syncs now.')}else toast('Sign-in cancelled.')}catch(e){toast(e.message)}}
 const saveFile=(name,type,data)=>{const u=URL.createObjectURL(new Blob([data],{type})),l=document.createElement('a');l.href=u;l.download=name;l.click();setTimeout(()=>URL.revokeObjectURL(u),5000)};
 async function deliver(filename,type,data){
   if(!inClaude)return saveFile(filename,type,data);
@@ -543,11 +542,11 @@ function restore(){
 }
 
 let shown=false;
-// Shortcuts from the home screen icon.
+// Shortcuts from the home screen icon, and the way back from Google's sign-in page.
 function arrive(){
-  if(inClaude)return;const q=new URLSearchParams(location.search);
-  if(location.search)history.replaceState(null,'',location.pathname);
-  if(TABS.includes(q.get('tab')))go(q.get('tab'));if(q.has('add'))focusQuick();
+  if(inClaude)return;const q=new URLSearchParams(location.search),back=/[#&](id_token|error)=/.test(location.hash)&&Store.canSync?location.hash:'';
+  if(location.search||back)history.replaceState(null,'',location.pathname);
+  if(TABS.includes(q.get('tab')))go(q.get('tab'));if(q.has('add'))focusQuick();if(back)signedIn(back);
 }
 (async()=>{
   const no=m=>{if(!shown)$('status').textContent=m};
@@ -561,7 +560,7 @@ function arrive(){
     // An unconfirmed empty copy is not proof that nothing is stored.
     if(!raw.history.length&&!raw.tx.length&&!(fresh.history&&fresh.tx))return;
     clearTimeout(timer);build();
-    if(!shown){shown=true;$('status').hidden=true;$('app').hidden=false;$('plus').hidden=false;go('list');restore();arrive();if(!inClaude)Store.prepare()}else if(!(ui.tab==='settings'&&(bank||ui.busy)))draw();
+    if(!shown){shown=true;$('status').hidden=true;$('app').hidden=false;$('plus').hidden=false;go('list');restore();arrive()}else if(!(ui.tab==='settings'&&(bank||ui.busy)))draw();
     if(c==='tx'&&raw.tx.length===1000)toast('This prototype shows at most 1,000 new entries. Export your data and ask for more room.');
   },e=>{clearTimeout(timer);shown?toast('Live updates stopped. Reopen the page.'):no('Your budget could not be loaded. Reopen the page to try again.')});
 })();

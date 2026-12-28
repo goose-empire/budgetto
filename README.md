@@ -27,8 +27,8 @@ Once, in the repository: Settings > Pages, set Source to "GitHub Actions" and th
 
 Uses Firebase on its free plan: Authentication with Google, and Cloud Firestore. In the Firebase console:
 
-1. Project settings > Your apps: add a web app and copy its config into `firebase` in `budgetto.config.json`. The config is public by design. Access is decided by the rules, not by the key.
-2. Authentication: enable Google, and add `tiroshko.com` to the authorized domains.
+1. Project settings > Your apps: add a web app and copy its config into `firebase` in `budgetto.config.json`. The config is public by design. Access is decided by the rules, not by the key. `googleClientId` is the web client ID shown under Authentication > Google.
+2. Authentication: enable Google, and add `tiroshko.com` to the authorized domains. In the Google Cloud console, under Credentials, add `https://tiroshko.com/budgetto/` to the authorized redirect URIs of that web client.
 3. Firestore: create the database in production mode and publish `firestore.rules`. After changing that file, publish it there again.
 
 ## Data

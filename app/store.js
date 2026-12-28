@@ -43,7 +43,7 @@ const Store=(()=>{
   let loading;
   // Loads Google's part once. A failed load is tried again next time.
   const load=()=>loading||=new Promise((ok,no)=>{const s=document.createElement('script');s.src='cloud.js';s.onload=()=>{try{ok(cloud=Cloud.connect(CONF))}catch(e){no(e)}};s.onerror=()=>no(Error('Google sign-in could not be loaded.'));document.head.append(s)}).catch(e=>{loading=null;throw e});
-  const say=e=>({'auth/popup-blocked':'Your browser blocked the Google window. Allow it and try again.','auth/network-request-failed':'You are offline. Try again later.','auth/unauthorized-domain':'This address is not allowed in Firebase yet.','auth/configuration-not-found':'Google sign-in is not switched on in Firebase yet.','auth/operation-not-allowed':'Google sign-in is not switched on in Firebase yet.','not-found':'The Firestore database does not exist yet.','auth/admin-restricted-operation':'New accounts are switched off for this app.','permission-denied':'Firebase refused access. Check the Firestore rules.','resource-exhausted':'The free daily limit is used up. Syncs again tomorrow.',unavailable:'Sync is not reachable.'})[e.code]||(e.code?'Sync failed ('+e.code+').':e.message);
+  const say=e=>({'auth/network-request-failed':'You are offline. Try again later.','auth/configuration-not-found':'Google sign-in is not switched on in Firebase yet.','auth/operation-not-allowed':'Google sign-in is not switched on in Firebase yet.','not-found':'The Firestore database does not exist yet.','auth/admin-restricted-operation':'New accounts are switched off for this app.','permission-denied':'Firebase refused access. Check the Firestore rules.','resource-exhausted':'The free daily limit is used up. Syncs again tomorrow.',unavailable:'Sync is not reachable.'})[e.code]||(e.code?'Sync failed ('+e.code+').':e.message);
   const mark=async list=>{await tx(['docs'],'readwrite',t=>{for(const[p,d]of list)if(docs.get(p)===d){d.dirty=0;t.objectStore('docs').put(d,p)}})};
   async function round(){
     for(let tries=0;;){
@@ -69,9 +69,20 @@ const Store=(()=>{
     set('busy');
     return running=begin().then(()=>set('idle'),e=>set(navigator.onLine===false?'offline':e.out?'out':'error',say(e))).finally(()=>{running=null;if(again){again=false;sync()}});
   }
-  // Signs in and joins this device's budget with the one in the account. The first sync has to work.
+  // Signing in leaves for Google's page and comes back to this address with a token after the #. No pop-up, so nothing can block it.
   async function signIn(){
-    let u;try{u=await(cloud||await load()).signIn()}catch(e){if(/popup-closed|cancelled-popup|user-cancelled/.test(e.code))return false;throw Error(say(e))}
+    if(navigator.onLine===false)throw Error('You are offline. Try again later.');
+    const nonce=newId()+newId(),state=newId();localStorage.setItem('budgetto-signin',JSON.stringify({nonce,state,at:Date.now()}));
+    location.assign('https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({client_id:CONF.googleClientId,redirect_uri:location.origin+location.pathname,response_type:'id_token',scope:'openid email',nonce:await sha(nonce),state,...(meta.email?{login_hint:meta.email}:{prompt:'select_account'})}));
+  }
+  const sha=async s=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)));
+  // Back from Google: joins this device's budget with the one in the account. The first sync has to work.
+  async function finish(hash){
+    const q=new URLSearchParams(hash.slice(1)),t=q.get('id_token'),was=JSON.parse(localStorage.getItem('budgetto-signin')||'null');localStorage.removeItem('budgetto-signin');
+    if(q.get('error')==='access_denied')return false;
+    if(!t||!was||q.get('state')!==was.state||Date.now()-was.at>9e5)throw Error('Sign-in was not finished. Try again.');
+    if(JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).nonce!==await sha(was.nonce))throw Error('Sign-in was not finished. Try again.');
+    let u;try{await load();u=await cloud.signIn(t,was.nonce)}catch(e){throw Error(say(e))}
     if(meta.uid){if(u.uid!==meta.uid){await cloud.signOut();throw Error(`This device holds the budget of ${meta.email}. Use that account.`)}await sync();return true}
     meta={uid:u.uid,email:u.email};for(const d of docs.values())d.dirty=1;
     try{set('busy');await round();set('idle')}catch(e){meta={};await saveMeta();await cloud.signOut();set('off');throw Error(say(e))}
@@ -82,7 +93,5 @@ const Store=(()=>{
     await sync();if(state!=='idle'||[...docs.values()].some(d=>d.dirty))throw Error('Not everything is synced yet, so nothing was removed.');
     meta={};await tx(['docs','meta'],'readwrite',t=>{t.objectStore('docs').clear();t.objectStore('meta').clear()});await cloud.signOut();bc?.postMessage('reload');location.reload();
   }
-  // Gets the Google window ready before it is needed.
-  const prepare=()=>{if(CONF&&(!meta.uid||state==='out'))load().catch(()=>{})};
-  return{canSync:!!CONF,open,sync,signIn,leave,prepare,on:f=>listeners.add(f),get email(){return meta.uid?meta.email||'Google account':''},get state(){return state}};
+  return{canSync:!!CONF,open,sync,signIn,finish,leave,on:f=>listeners.add(f),get email(){return meta.uid?meta.email||'Google account':''},get state(){return state}};
 })();
