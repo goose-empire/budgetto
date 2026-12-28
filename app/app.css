@@ -135,19 +135,19 @@ nav{--edge:max(12px,env(safe-area-inset-bottom,0px));position:fixed;inset:auto 1
 .lens nav{-webkit-backdrop-filter:url(#lens) blur(3px) saturate(1.7);backdrop-filter:url(#lens) blur(3px) saturate(1.7)}
 nav button{flex-direction:column;gap:2px;height:56px;padding:0;justify-content:center;font-size:var(--t1);color:color-mix(in oklab,var(--ink) 74%,var(--mut));text-shadow:0 0 6px var(--bg)}nav button:nth-child(3){grid-column:4}
 nav button svg{width:22px;height:22px}
-#drop{--n:0;--g:0px;position:absolute;z-index:-1;top:4px;height:56px;width:calc((100% - 68px)/4);left:calc(4px + var(--n)*(100% - 68px)/4 + var(--g));border-radius:28px;background:radial-gradient(120% 90% at 50% 0,color-mix(in oklab,var(--acc) 34%,transparent),color-mix(in oklab,var(--acc) 10%,transparent));box-shadow:inset 0 1px 1px color-mix(in oklab,var(--ink) 60%,transparent),inset 0 0 0 1px color-mix(in oklab,var(--ink) 16%,transparent),0 2px 12px color-mix(in oklab,var(--acc) 22%,transparent)}
-nav:has([data-tab=budget][aria-current]) #drop{--n:1}nav:has([data-tab=year][aria-current]) #drop{--n:2;--g:60px}nav:has([data-tab=settings][aria-current]) #drop{--n:3;--g:60px}
+#bead{--n:0;--g:0px;position:absolute;z-index:-1;top:4px;height:56px;width:calc((100% - 68px)/4);left:calc(4px + var(--n)*(100% - 68px)/4 + var(--g));border-radius:28px;background:radial-gradient(120% 90% at 50% 0,color-mix(in oklab,var(--acc) 34%,transparent),color-mix(in oklab,var(--acc) 10%,transparent));box-shadow:inset 0 1px 1px color-mix(in oklab,var(--ink) 60%,transparent),inset 0 0 0 1px color-mix(in oklab,var(--ink) 16%,transparent),0 2px 12px color-mix(in oklab,var(--acc) 22%,transparent)}
+nav:has([data-tab=budget][aria-current]) #bead{--n:1}nav:has([data-tab=year][aria-current]) #bead{--n:2;--g:60px}nav:has([data-tab=settings][aria-current]) #bead{--n:3;--g:60px}
 @media(prefers-reduced-transparency:reduce){nav{background:var(--nav);-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
 #plus{display:grid;place-items:center;position:fixed;z-index:7;bottom:calc(max(12px,env(safe-area-inset-bottom,0px)) + 6px);left:50%;margin-left:-26px;width:52px;height:52px;border-radius:26px;background:radial-gradient(110% 90% at 50% 0,color-mix(in oklab,var(--acc) 86%,#fff),var(--acc) 60%);color:var(--acci);box-shadow:inset 0 1px 1px #fff9,0 4px 16px color-mix(in oklab,var(--acc) 34%,transparent)}#plus svg{width:24px;height:24px}
 body{padding-bottom:112px}.bar2{bottom:calc(84px + env(safe-area-inset-bottom,0px))}.bar2 .btn{flex:1}
 dialog{margin-bottom:0;width:100vw;max-width:100vw;border-radius:var(--r3) var(--r3) 0 0}#toast{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
 }
-@media(min-width:641px){#drop{display:none}}
+@media(min-width:641px){#bead{display:none}}
 @media(max-width:359px){nav button{font-stretch:75%;letter-spacing:-.05em}}
 
 /* Motion: short, small, and only when something changed. */
 @media(prefers-reduced-motion:no-preference){
-#drop{transition:left .5s cubic-bezier(.3,1.35,.5,1)}
+#bead{transition:left .5s cubic-bezier(.3,1.35,.5,1)}
 .tick.pop i{animation:tick-in .5s var(--ease) var(--t,0ms) both}.tick.pop path{animation:tick-draw .35s ease-out calc(var(--t,0ms) + 140ms) both}.tick.pop i::after{content:"";position:absolute;inset:-2px;border-radius:50%;border:2px solid var(--good);animation:tick-ring .7s ease-out calc(var(--t,0ms) + 80ms) both;pointer-events:none}.allok.pop{animation:tick-all .6s var(--ease) calc(var(--t,0ms) + 350ms) both}
 body,.card,.chap,.cat,nav,#ystats div{transition:background-color .3s}
 nav button,nav svg,.chip,.th{transition:color .2s,background-color .2s,box-shadow .2s,border-color .2s,scale .15s}
