@@ -151,20 +151,21 @@ const quickRows=()=>parseQuick($('qi').value,today());
 const inDays=n=>{const d=day(today());d.setDate(d.getDate()+n);return iso(d)};
 const place=r=>{const Q=ui.quick,m=Q.d?'':Q.m||(r.m?(r.m<last()?last():r.m):!r.e&&isFut(ui.p)?ui.p:'');return m?{p:m,pl:true,d:null}:{p:per(Q.d||r.d),d:Q.d||r.d}};
 const placeName=x=>x.pl?mName(x.p):dayName(x.d);
-const actTrip=()=>S.trips.find(t=>t.open);
+// The open trip a quick entry goes into: the newest one, unless another was tapped or it was switched off.
+const quickTrip=()=>{const o=S.trips.filter(t=>t.open),t=ui.quick.trip;return t===false||!o.length?'':(o.find(x=>x.n===t)||o[0]).n};
 function drawQuick(){
   const v=$('qi').value.trim(),Q=ui.quick,rs=v?quickRows():[],ok=rs.length>0&&rs.every(r=>r.a!==null);
   $('qgo').disabled=!ok;$('qgo').textContent=rs.length>1&&ok?$t('Add {0}',rs.length):$t('Add');$('qfreq').hidden=!!v||isFut(ui.p);
   if(!v){ui.quick={trip:Q.trip};$('qprev').innerHTML='';return}
   if(!$('qprev').innerHTML){$('qprev').classList.add('open');setTimeout(()=>$('qprev').classList.remove('open'),300)}
-  const one=rs.length===1,at=rs.map(place),tr=!at[0].pl&&actTrip(),cat=r=>one&&Q.c||S.guess(r.n).c;
+  const one=rs.length===1,at=rs.map(place),tr=at[0].pl?'':S.trips.filter(t=>t.open).map(t=>`<button type="button" class="chip tint" style="--h:var(--acc)" data-qtrip="${esc(t.n)}" aria-pressed="${t.n===quickTrip()}">${svg(ICON.trip[1])}${esc(t.n)}</button>`).join(''),cat=r=>one&&Q.c||S.guess(r.n).c;
   const pv=rs.map(r=>`<div class="row">${ico(cat(r))}<span><b>${esc(r.n)}</b><small>${catText(cat(r))}${one?'':' · '+placeName(place(r))}</small></span><em class="${r.a>0?'pos':''}">${r.a===null?`<span class="mut">${$t('amount?')}</span>`:eur(r.a,1)}</em></div>`).join('');
   const old=$('qcats')?.scrollLeft||0;
-  $('qprev').innerHTML=pv+(one?`<div class="strip" id="qcats">${[cat(rs[0]),...CATS.filter(c=>c!==cat(rs[0]))].map(c=>`<button type="button" class="chip tint" ${tint(c)} data-qc="${esc(c)}" aria-pressed="${c===cat(rs[0])}">${svg(ICON[c][1])}${cT(c)}</button>`).join('')}</div>`:'')
-  +`<div class="strip"><div class="dstep"><button type="button" data-qd="-1" aria-label="${at[0].pl?$t('One month earlier'):$t('One day earlier')}">−</button><span aria-live="polite">${new Set(at.map(placeName)).size>1?$t('Mixed days'):placeName(at[0])}</span><button type="button" data-qd="1" aria-label="${at[0].pl?$t('One month later'):$t('One day later')}">+</button></div><button type="button" class="chip" data-act="qlater" aria-pressed="${!!at[0].pl}">${$t('Later')}</button>${tr?`<button type="button" class="chip" data-act="qtrip" aria-pressed="${Q.trip!==false}">${svg(ICON.trip[1])}${esc(tr.n)}</button>`:''}${one?`<button type="button" class="chip" data-act="qmore">${$t('More')}</button>`:''}</div>`;
+  $('qprev').innerHTML=pv+(one?`<div class="strip" id="qcats">${tr}${[cat(rs[0]),...CATS.filter(c=>c!==cat(rs[0]))].map(c=>`<button type="button" class="chip tint" ${tint(c)} data-qc="${esc(c)}" aria-pressed="${c===cat(rs[0])}">${svg(ICON[c][1])}${cT(c)}</button>`).join('')}</div>`:'')
+  +`<div class="strip"><div class="dstep"><button type="button" data-qd="-1" aria-label="${at[0].pl?$t('One month earlier'):$t('One day earlier')}">−</button><span aria-live="polite">${new Set(at.map(placeName)).size>1?$t('Mixed days'):placeName(at[0])}</span><button type="button" data-qd="1" aria-label="${at[0].pl?$t('One month later'):$t('One day later')}">+</button></div><button type="button" class="chip" data-act="qlater" aria-pressed="${!!at[0].pl}">${$t('Later')}</button>${one?'':tr}${one?`<button type="button" class="chip" data-act="qmore">${$t('More')}</button>`:''}</div>`;
   if(!Q.jump&&$('qcats'))$('qcats').scrollLeft=old;Q.jump=0;
 }
-const quickDoc=(r,one)=>({n:r.n[0].toUpperCase()+r.n.slice(1),a:r.a,c:one&&ui.quick.c||S.guess(r.n).c,s:'daily',t:!place(r).pl&&actTrip()&&ui.quick.trip!==false?actTrip().n:'',k:'',...place(r)});
+const quickDoc=(r,one)=>({n:r.n[0].toUpperCase()+r.n.slice(1),a:r.a,c:one&&ui.quick.c||S.guess(r.n).c,s:'daily',t:place(r).pl?'':quickTrip(),k:'',...place(r)});
 // Planning ahead from the open month keeps that month in view.
 const see=p=>{if(!isFut(p)||isFut(ui.p))ui.p=p};
 // A saved expense flies as its category icon from Add into the total, which then counts to its new value. Plans for later fly to the next-month arrow.
@@ -558,7 +559,7 @@ document.addEventListener('click',e=>{
   if(a==='signout'){b.disabled=true;Store.leave().catch(e=>{b.disabled=false;if($('err'))$('err').textContent=$t(e.message);else toast($t(e.message))})}
   if(a==='est')estSheet();if(a==='payday')dayForm();if(a==='salary')salaryForm();
   if(D.settheme){setTheme(D.settheme);for(const x of $('themes').children)x.setAttribute('aria-pressed',x===b);busy(null,()=>saveConf({theme:D.settheme}))}
-  if(a==='qtrip'){ui.quick.trip=ui.quick.trip===false?undefined:false;drawQuick()}
+  if(D.qtrip){ui.quick.trip=quickTrip()===D.qtrip?false:D.qtrip;drawQuick()}
   if(a==='plus')focusQuick();if(a==='more'){ui.all=true;drawRows()}
   if(a==='search'){ui.search=!ui.search;$('q').value='';drawList();if(ui.search)$('q').focus()}
   if(a==='trips')tripsSheet();if(a==='newinst')txForm(null,{inst:true});
