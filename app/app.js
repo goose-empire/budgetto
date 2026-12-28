@@ -137,7 +137,7 @@ const dayName=k=>{const n=days(today(),k);return n===0?'Today':n===-1?'Yesterday
 const quickRows=()=>parseQuick($('qi').value,today());
 // Where a quick entry goes: a day, or a whole month when only the month is known.
 const inDays=n=>{const d=day(today());d.setDate(d.getDate()+n);return iso(d)};
-const place=r=>{const Q=ui.quick;if(Q.lt){const d=Q.d||inDays(30);return{p:per(d),d,lt:true,s:'inst'}}const m=Q.d?'':Q.m||(r.m?(r.m<last()?last():r.m):!r.e&&isFut(ui.p)?ui.p:'');return m?{p:m,pl:true,d:null}:{p:per(Q.d||r.d),d:Q.d||r.d}};
+const place=r=>{const Q=ui.quick,m=Q.d?'':Q.m||(r.m?(r.m<last()?last():r.m):!r.e&&isFut(ui.p)?ui.p:'');return m?{p:m,pl:true,d:null}:{p:per(Q.d||r.d),d:Q.d||r.d}};
 const placeName=x=>x.pl?mName(x.p):dayName(x.d);
 const actTrip=()=>S.trips.find(t=>t.open);
 function drawQuick(){
@@ -149,7 +149,7 @@ function drawQuick(){
   const pv=rs.map(r=>`<div class="row">${ico(cat(r))}<span><b>${esc(r.n)}</b><small>${catText(cat(r))}${one?'':' · '+placeName(place(r))}</small></span><em class="${r.a>0?'pos':''}">${r.a===null?'<span class="mut">amount?</span>':eur(r.a,1)}</em></div>`).join('');
   const old=$('qcats')?.scrollLeft||0;
   $('qprev').innerHTML=pv+(one?`<div class="strip" id="qcats">${[cat(rs[0]),...CATS.filter(c=>c!==cat(rs[0]))].map(c=>`<button type="button" class="chip tint" ${tint(c)} data-qc="${esc(c)}" aria-pressed="${c===cat(rs[0])}">${svg(ICON[c][1])}${esc(c)}</button>`).join('')}</div>`:'')
-  +`<div class="strip"><div class="dstep"><button type="button" data-qd="-1" aria-label="One ${at[0].pl?'month':'day'} earlier">−</button><span aria-live="polite">${new Set(at.map(placeName)).size>1?'Mixed days':placeName(at[0])}</span><button type="button" data-qd="1" aria-label="One ${at[0].pl?'month':'day'} later">+</button></div><button type="button" class="chip" data-act="qlater" aria-pressed="${!!at[0].pl}">Later</button><button type="button" class="chip" data-act="qlt" aria-pressed="${!!Q.lt}">+30 days</button>${tr?`<button type="button" class="chip" data-act="qtrip" aria-pressed="${Q.trip!==false}">${svg(ICON.trip[1])}${esc(tr.n)}</button>`:''}${one?'<button type="button" class="chip" data-act="qmore">More</button>':''}</div>`;
+  +`<div class="strip"><div class="dstep"><button type="button" data-qd="-1" aria-label="One ${at[0].pl?'month':'day'} earlier">−</button><span aria-live="polite">${new Set(at.map(placeName)).size>1?'Mixed days':placeName(at[0])}</span><button type="button" data-qd="1" aria-label="One ${at[0].pl?'month':'day'} later">+</button></div><button type="button" class="chip" data-act="qlater" aria-pressed="${!!at[0].pl}">Later</button>${tr?`<button type="button" class="chip" data-act="qtrip" aria-pressed="${Q.trip!==false}">${svg(ICON.trip[1])}${esc(tr.n)}</button>`:''}${one?'<button type="button" class="chip" data-act="qmore">More</button>':''}</div>`;
   if(!Q.jump&&$('qcats'))$('qcats').scrollLeft=old;Q.jump=0;
 }
 const quickDoc=(r,one)=>({n:r.n[0].toUpperCase()+r.n.slice(1),a:r.a,c:one&&ui.quick.c||S.guess(r.n).c,s:'daily',t:!place(r).pl&&actTrip()&&ui.quick.trip!==false?actTrip().n:'',k:'',...place(r)});
@@ -183,8 +183,8 @@ async function quickSave(){
   const rs=quickRows();if(!rs.length||rs.some(r=>r.a===null))return;
   const now=Date.now(),w=rs.map((r,i)=>{const v=quickDoc(r,rs.length===1);return[newId(),{...v,ts:now+i}]});
   const was={p:ui.p,left:totals(ui.p).left};
-  const undo=await commit(w);$('qi').value='';$('qi').inputMode='text';ui.quick={trip:ui.quick.trip};see(w[w.length-1][1].p);ui.open.daily=ui.open.plan=true;if(w.some(x=>x[1].lt))ui.open.inst=true;draw();celebrate(w.map(x=>x[1]),was);
-  toast(w.length>1?`${w.length} added, ${eur(sum(w,x=>x[1].a),1)}`:`${w[0][1].n} ${eur(w[0][1].a,1)} ${w[0][1].lt?'charged '+dLab(w[0][1].d):w[0][1].pl||w[0][1].d>today()?'planned for '+placeName(w[0][1]):'added to '+w[0][1].c}`,undo);
+  const undo=await commit(w);$('qi').value='';$('qi').inputMode='text';ui.quick={trip:ui.quick.trip};see(w[w.length-1][1].p);ui.open.daily=ui.open.plan=true;draw();celebrate(w.map(x=>x[1]),was);
+  toast(w.length>1?`${w.length} added, ${eur(sum(w,x=>x[1].a),1)}`:`${w[0][1].n} ${eur(w[0][1].a,1)} ${w[0][1].pl||w[0][1].d>today()?'planned for '+placeName(w[0][1]):'added to '+w[0][1].c}`,undo);
 }
 
 /* ---------- budget ---------- */
@@ -528,8 +528,7 @@ document.addEventListener('click',e=>{
   if(D.grp){(bank.open||={})[D.grp]=b.getAttribute('aria-expanded')!=='true';drawReview()}
   if(D.bc){bank.m[D.bc].c=D.c;bank.m[D.bc].sure=true;drawReview()}
   if(a==='qmore'){const r=quickRows()[0];txForm(null,quickDoc({...r,a:r.a||0},true))}
-  if(a==='qlt'){const on=!ui.quick.lt;ui.quick.lt=on;ui.quick.m=undefined;ui.quick.d=on?inDays(30):undefined;drawQuick()}
-  if(a==='qlater'){ui.quick.lt=false;const x=place(quickRows()[0]);ui.quick.d=x.pl?today():undefined;ui.quick.m=x.pl?undefined:shiftM(last(),1);drawQuick()}
+  if(a==='qlater'){const x=place(quickRows()[0]);ui.quick.d=x.pl?today():undefined;ui.quick.m=x.pl?undefined:shiftM(last(),1);drawQuick()}
   if(D.tick)busy(null,async()=>{
     const r=all().find(x=>x.id===D.tick),on=b.getAttribute('aria-pressed')!=='true';ui.tick=on?{id:r.id,at:Date.now()}:null;
     // Shown at once, saved right after.
@@ -556,7 +555,7 @@ async function busy(b,f){if(b?.disabled)return;if(b)b.disabled=true;try{await f(
 $('f').addEventListener('submit',e=>{e.preventDefault();$('err').textContent='';busy($('f').querySelector('.act .btn:last-child'),submit)});
 $('f').addEventListener('input',e=>{const i=e.target.id;if(e.target.name==='c')ui.dlg.touched=true;if(ui.dlg?.k!=='tx')return;if(i==='fk')return grow();if(i==='fa')signed();if(i==='fn')suggest();if(i==='fd'||i==='fm')goes();if(i==='ft')$('ftnl').hidden=$('ft').value!=='+';inst();if(i==='flt'){const d=$('fd').value;if(!d||d<=today())$('fd').value=inDays(30);goes();inst()}if(i==='fsw'||i==='flt')$(i==='fsw'?'fi':'flx').scrollIntoView({block:'center',behavior:calm.matches?'auto':'smooth'})});
 $('qa').addEventListener('submit',e=>{e.preventDefault();busy($('qgo'),quickSave).then(()=>drawQuick())});
-$('qi').addEventListener('input',()=>{if(!$('qi').value)$('qi').inputMode='text';ui.quick={trip:ui.quick.trip,c:ui.quick.c,d:ui.quick.d,m:ui.quick.m,lt:ui.quick.lt};drawQuick()});
+$('qi').addEventListener('input',()=>{if(!$('qi').value)$('qi').inputMode='text';ui.quick={trip:ui.quick.trip,c:ui.quick.c,d:ui.quick.d,m:ui.quick.m};drawQuick()});
 $('dlg').addEventListener('close',()=>ui.dlg=null);
 // Only a press that starts and ends outside closes a dialog, so selecting text can end anywhere.
 for(const id of['dlg','ask']){let out=false;const d=$(id);d.addEventListener('pointerdown',e=>out=e.target===d);d.addEventListener('click',e=>{if(e.target===d&&out)id==='dlg'?leave():d.close();out=false})}
