@@ -171,18 +171,38 @@ const placeName=x=>x.pl?mName(x.p):dayName(x.d);
 const shownTrip=()=>{const o=S.trips.filter(t=>t.open),t=ui.quick.trip;return(o.find(x=>x.n===(t?.off||t))||o[0])?.n||''};
 const quickTrip=()=>ui.quick.trip===false||ui.quick.trip?.off?'':shownTrip();
 const tripSplit=()=>{const n=shownTrip(),on=!!quickTrip();return n&&`<span class="chip tint split${on?' on':''}" style="--h:var(--acc)"><button type="button" data-qtrip="${esc(n)}" aria-pressed="${on}">${svg(ICON.trip[1])}<span>${esc(n)}</span></button><button type="button" id="tmore" popovertarget="tmenu" aria-haspopup="menu" aria-label="${$t('Choose a trip')}">${chev}</button></span>`};
-// Its menu lies above everything (popover), so the scrolling row cannot cut it. It stays with the button when the page moves.
-const tmenu=$('tmenu'),tplace=()=>{const b=$('tmore')?.parentNode.getBoundingClientRect();if(!b)return tmenu.hidePopover();
-  const vv=window.visualViewport,h=tmenu.offsetHeight||tmenu.children.length*52+16,up=b.bottom+8+h>(vv?vv.offsetTop+vv.height:innerHeight)&&b.top-8-h>0;
-  tmenu.style.left=Math.max(12,Math.min(b.left,innerWidth-(tmenu.offsetWidth||264)-12))+'px';tmenu.style.top=(up?b.top-8-h:b.bottom+8)+'px';tmenu.classList.toggle('up',up)};
-tmenu.addEventListener('beforetoggle',e=>{
-  if(e.newState!=='open')return;const now=quickTrip(),it=(n,ic,t,x='')=>`<button type="button" role="menuitemradio" data-qpick="${esc(n)}" aria-checked="${n===now}">${ic}<b>${t}</b><em>${x}</em><svg class="ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></button>`;
-  tmenu.innerHTML=S.trips.filter(t=>t.open).map(t=>it(t.n,ico('trip'),esc(t.n),t.rows.length?eur(sum(t.rows),1):'')).join('')+it('','<i class="ci none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></i>',$t('No trip'))
-  +`<button type="button" role="menuitem" class="all" data-act="trips"><i class="ci none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></i><b>${$t('New or closed trip')}</b></button>`;tplace()});
-tmenu.addEventListener('toggle',e=>{const o=e.newState==='open';$('tmore')?.setAttribute('aria-expanded',o);if(o){tplace();tmenu.querySelector('[aria-checked=true]')?.focus({preventScroll:true})}});
-tmenu.addEventListener('keydown',e=>{const d={ArrowDown:1,ArrowUp:-1}[e.key];if(!d)return;e.preventDefault();const l=[...tmenu.children];l[(l.indexOf(document.activeElement)+d+l.length)%l.length].focus()});
-const tmove=()=>{if(tmenu.matches(':popover-open'))tplace()};addEventListener('scroll',tmove,{passive:true});addEventListener('resize',tmove);window.visualViewport?.addEventListener('resize',tmove);
-$('qprev').addEventListener('scroll',tmove,{passive:true,capture:true});
+// Our own menus lie above everything (popover), so no scrolling row or form cuts them. A menu stays with its button when the page moves, and opens upwards where there is more room.
+const mIcon=d=>`<i class="ci none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg></i>`,mNone=mIcon('M6 6l12 12M18 6L6 18'),mPlus=mIcon('M12 5v14M5 12h14');
+const mItem=(v,on,ic,t,x='')=>`<button type="button" role="menuitemradio" data-pick="${esc(v)}" aria-checked="${on}">${ic}<b>${t}</b>${x&&`<em>${x}</em>`}<svg class="ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></button>`;
+const mTrip=(t,on)=>mItem(t.n,on,ico('trip'),esc(t.n),t.rows.length?eur(sum(t.rows),1):'');
+function menu(el,opener,box,fill,pick){
+  const items=()=>[...el.querySelectorAll('button')],put=()=>{
+    const o=opener();if(!o)return el.hidePopover();const b=box(o),vv=window.visualViewport,top=vv?vv.offsetTop:0,end=vv?top+vv.height:innerHeight,below=end-b.bottom-20,above=b.top-top-20,s=el.style;
+    if(el.classList.contains('wide'))s.width=b.width+'px';s.maxHeight='none';const h=el.offsetHeight||items().length*52+18,up=h>below&&above>below,H=Math.min(h,420,Math.max(120,up?above:below));
+    s.maxHeight=H+'px';s.left=Math.max(12,Math.min(b.left,innerWidth-(el.offsetWidth||288)-12))+'px';s.top=(up?b.top-8-H:b.bottom+8)+'px';el.classList.toggle('up',up)};
+  const move=e=>{if(el.matches(':popover-open')&&!(e.target instanceof Node&&el.contains(e.target))){const y=el.scrollTop;put();el.scrollTop=y}};
+  el.addEventListener('beforetoggle',e=>{if(e.newState==='open'){el.innerHTML=fill(opener());put()}});
+  el.addEventListener('toggle',e=>{const o=e.newState==='open';opener()?.setAttribute('aria-expanded',o);if(!o)return;put();const c=el.querySelector('[aria-checked=true]');if(c){el.scrollTop=c.offsetTop-el.clientHeight/2+26;c.focus({preventScroll:true})}});
+  el.addEventListener('keydown',e=>{
+    const l=items(),i=l.indexOf(document.activeElement),d={ArrowDown:1,ArrowUp:-1}[e.key];
+    if(e.key==='Escape'){e.preventDefault();e.stopPropagation();return el.hidePopover()}
+    if(d){e.preventDefault();l[(i+d+l.length)%l.length].focus()}
+    else if(e.key.length===1&&e.key!==' '){const k=e.key.toLowerCase();[...l.slice(i+1),...l.slice(0,i+1)].find(x=>x.textContent.trim().toLowerCase().startsWith(k))?.focus()}});
+  el.addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(!b)return;const o=opener();el.hidePopover();pick(b.dataset.pick,o)});
+  document.addEventListener('scroll',move,{passive:true,capture:true});addEventListener('resize',move);window.visualViewport?.addEventListener('resize',move);
+}
+const tmenu=$('tmenu');
+menu(tmenu,()=>$('tmore'),o=>o.parentNode.getBoundingClientRect(),
+  ()=>{const now=quickTrip();return S.trips.filter(t=>t.open).map(t=>mTrip(t,t.n===now)).join('')+mItem('',!now,mNone,$t('No trip'))+`<button type="button" role="menuitem" class="all" data-act="trips">${mPlus}<b>${$t('New or closed trip')}</b></button>`},
+  v=>{keepTrip(v||{off:shownTrip()});drawQuick();$('tmore')?.focus({preventScroll:true})});
+// In the forms a clear button lies over each <select> and opens our menu instead of the browser's. The select still holds the value.
+let sel=null;
+const dress=()=>{for(const s of $('f').querySelectorAll('select')){const w=document.createElement('span');w.className='sel';s.replaceWith(w);w.innerHTML='<button type="button" popovertarget="smenu" aria-haspopup="menu"></button>';w.append(s);s.tabIndex=-1;s.setAttribute('aria-hidden','true')}};
+$('f').addEventListener('click',e=>{const b=e.target.closest('.sel>button');if(b)sel=b},true);
+menu($('smenu'),()=>sel?.isConnected?sel:null,o=>o.getBoundingClientRect(),
+  o=>{const s=o.nextSibling,row=x=>{const v=x.value,t=s.id==='ft'&&S.trips.find(t=>t.n===v);return t?mTrip(t,x.selected):mItem(v,x.selected,s.id!=='ft'?'':v==='+'?mPlus:mNone,esc(x.text))};
+    return[...s.children].map(c=>c.tagName==='OPTGROUP'?`<p>${esc(c.label)}</p>`+[...c.children].map(row).join(''):row(c)).join('')},
+  (v,o)=>{const s=o.nextSibling;s.value=v;for(const k of['input','change'])s.dispatchEvent(new Event(k,{bubbles:true}));(s.id==='ft'&&v==='+'?$('ftn'):o).focus()});
 // The last choice stays for the next expenses, also after the app is closed. A newly opened trip starts switched on.
 const keepTrip=t=>{ui.quick.trip=t;try{t===undefined?localStorage.removeItem('budgetto-trip'):localStorage.setItem('budgetto-trip',JSON.stringify(t))}catch{}};
 try{ui.quick.trip=JSON.parse(localStorage.getItem('budgetto-trip'))??undefined}catch{}
@@ -457,7 +477,7 @@ const foot=(l,del)=>`<p class="err" id="err" role="alert"></p><div class="act">$
 const chips=c=>`<fieldset class="wrap" id="fc"><legend class="fl">${$t('Category')}</legend>${CATS.map(x=>`<label><input type="radio" name="c" value="${esc(x)}" ${x===c?'checked':''}><span class="chip tint" ${tint(x)}>${svg(ICON[x][1])}${cT(x)}</span></label>`).join('')}</fieldset>`;
 const pick=c=>{const r=[...$('f').querySelectorAll('[name=c]')].find(x=>x.value===c);if(r)r.checked=true};
 const chosen=()=>$('f').querySelector('[name=c]:checked')?.value;
-function open(d,html){ui.dlg=d;$('f').classList.toggle('saved',!!d.id||d.k!=='tx');$('f').innerHTML=html;if(!$('dlg').open)$('dlg').showModal();queueMicrotask(()=>{if(ui.dlg===d)d.was=typed()})}
+function open(d,html){ui.dlg=d;$('f').classList.toggle('saved',!!d.id||d.k!=='tx');$('f').innerHTML=html;dress();if(!$('dlg').open)$('dlg').showModal();queueMicrotask(()=>{if(ui.dlg===d)d.was=typed()})}
 // What the open form holds, to tell whether closing it would lose something.
 const typed=()=>[...$('f').elements].map(e=>e.type==='radio'||e.type==='checkbox'?e.checked:e.value).join('\n')+(ui.dlg?.of||'');
 const leave=()=>{if(!ui.dlg||ui.dlg.was===undefined||typed()===ui.dlg.was)shut();else if(!$('ask').open)$('ask').showModal()};
@@ -658,7 +678,6 @@ document.addEventListener('click',e=>{
   if(a==='est')estSheet();if(a==='payday')dayForm();if(a==='salary')salaryForm();
   if(D.settheme){setTheme(D.settheme);for(const x of $('themes').children)x.setAttribute('aria-pressed',x===b);busy(null,()=>saveConf({theme:D.settheme}))}
   if(D.qtrip){keepTrip(quickTrip()===D.qtrip?{off:D.qtrip}:D.qtrip);drawQuick()}
-  if('qpick'in D){keepTrip(D.qpick||{off:shownTrip()});tmenu.hidePopover();drawQuick();$('tmore')?.focus({preventScroll:true})}
   if(a==='plus')focusQuick();if(a==='more'){ui.all=true;drawRows()}
   if(a==='search'){ui.search=!ui.search;$('q').value='';drawList();if(ui.search)$('q').focus()}
   if(a==='trips'){tmenu.hidePopover();tripsSheet()}if(a==='newinst')txForm(null,{inst:true});
@@ -686,8 +705,8 @@ document.addEventListener('input',e=>{const t=e.target;if(isOne(t)&&/[\r\n]/.tes
 $('qa').addEventListener('submit',e=>{e.preventDefault();busy($('qgo'),quickSave).then(()=>drawQuick())});
 $('qi').addEventListener('input',()=>{if(!$('qi').value)$('qi').inputMode='text';ui.quick={trip:ui.quick.trip,c:ui.quick.c,d:ui.quick.d,m:ui.quick.m};drawQuick()});
 $('dlg').addEventListener('close',()=>ui.dlg=null);
-// Only a press that starts and ends outside closes a dialog, so selecting text can end anywhere.
-for(const id of['dlg','ask']){let out=false;const d=$(id);d.addEventListener('pointerdown',e=>out=e.target===d);d.addEventListener('click',e=>{if(e.target===d&&out)id==='dlg'?leave():d.close();out=false})}
+// Only a press that starts and ends outside closes a dialog, so selecting text can end anywhere. With a menu open it closes only the menu.
+for(const id of['dlg','ask']){let out=false;const d=$(id);d.addEventListener('pointerdown',e=>out=e.target===d&&!$('smenu').matches(':popover-open'));d.addEventListener('click',e=>{if(e.target===d&&out)id==='dlg'?leave():d.close();out=false})}
 $('dlg').addEventListener('cancel',e=>{if(e.target===$('dlg')){e.preventDefault();leave()}});
 $('dlg').addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();leave()}});
 for(const x of document.querySelectorAll('.langs'))x.addEventListener('change',e=>{const l=e.target.value;language(l);draw();busy(null,()=>saveConf({lang:l}))});

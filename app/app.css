@@ -29,7 +29,7 @@ main>section,#mbar{max-width:1152px;margin:0 auto;padding:0 16px}
 #mbar{display:flex;align-items:center;gap:4px;position:sticky;top:0;z-index:4;background:var(--bg);padding-block:16px 2px}#mbar:not([hidden])~section{padding-top:14px}
 /* One width for every month, so the arrows stay under the finger. */
 #mname{flex:0 1 248px;min-width:0;text-align:center;white-space:nowrap;font-size:var(--t3);font-weight:600;letter-spacing:-.03em;min-height:44px;line-height:1.25}#mname small{display:block;margin-top:4px;overflow:hidden;text-overflow:ellipsis}#sbtn[hidden]{display:grid!important;visibility:hidden}
-@media(max-width:389px){#mbar{gap:0}#mname small{font-stretch:87.5%;margin-inline:-6px}}@media(max-width:349px){#mname small{font-stretch:75%}}
+@media(max-width:389px){#mbar{gap:0}#mname small{font-stretch:87.5%;margin-inline:-6px}}@media(max-width:349px){.two .sel>select{padding:0 30px 0 12px;background-position:right 8px center}#mname small{font-stretch:75%}}
 #sbtn{margin-left:auto}
 .ic{width:44px;height:44px;display:grid;place-items:center;border-radius:var(--r2);flex:none}.ic:disabled{opacity:.25;cursor:default}.ic:hover:enabled{background:var(--up)}
 
@@ -72,10 +72,12 @@ button.row b,.row em{transition:color .15s}button.row:hover b{color:var(--acc)}
 .chip.split{padding:0;gap:0}.split::before{display:none}.split button{position:relative;display:flex;align-items:center;gap:4px;min-height:32px;padding:0 8px}.split button::before{content:"";position:absolute;inset:-6px 0 -6px -4px}.split button>span{max-width:136px;overflow:hidden;text-overflow:ellipsis}
 #tmore{padding:0 10px;border-left:1px solid color-mix(in oklab,currentColor 25%,transparent)}#tmore::before{inset:-6px -4px -6px 0}#tmore svg{rotate:90deg;transition:rotate .2s var(--ease)}#tmore[aria-expanded=true] svg{rotate:270deg}
 .split.on{background:var(--h);color:#10141a;font-weight:600;box-shadow:0 0 14px color-mix(in oklab,var(--h) 55%,transparent)}
-#tmenu{position:fixed;inset:auto;margin:0;padding:8px;width:min(288px,calc(100vw - 24px));max-height:min(420px,70dvh);overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:var(--r3);background:var(--up);color:var(--ink);box-shadow:0 16px 48px #000c,0 0 0 1px #0006;transform-origin:24px 0}#tmenu.up{transform-origin:24px 100%}
-#tmenu button{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:0 8px;border-radius:var(--r2);transition:background-color .15s}#tmenu button:active{background:var(--line)}#tmenu .ci{width:36px;height:36px;flex:none}#tmenu b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}#tmenu em{font-style:normal;font-size:var(--t1);color:var(--mut);white-space:nowrap}#tmenu .none{background:var(--line);color:var(--mut)}
-#tmenu .ok{width:20px;height:20px;flex:none;color:var(--acc);opacity:0}#tmenu [aria-checked=true] b{font-weight:600}#tmenu [aria-checked=true] .ok{opacity:1}#tmenu .all{color:var(--mut)}#tmenu .all b{font-size:var(--t1)}
-@media(hover:hover){#tmenu button:hover{background:var(--line)}}
+.menu{position:fixed;inset:auto;margin:0;padding:8px;width:min(288px,calc(100vw - 24px));overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:var(--r3);background:var(--up);color:var(--ink);box-shadow:0 16px 48px #000c,0 0 0 1px #0006;transform-origin:24px 0}.menu.up{transform-origin:24px 100%}
+.menu button{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:0 8px;border-radius:var(--r2);transition:background-color .15s}.menu button:active{background:var(--line)}.menu .ci{width:36px;height:36px;flex:none}.menu b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}.menu em{font-style:normal;font-size:var(--t1);color:var(--mut);white-space:nowrap}.menu .none{background:var(--line);color:var(--mut)}
+.menu .ok{width:20px;height:20px;flex:none;color:var(--acc);opacity:0}.menu [aria-checked=true] b{font-weight:600}.menu [aria-checked=true] .ok{opacity:1}.menu .all{color:var(--mut)}.menu .all b{font-size:var(--t1)}
+@media(hover:hover){.menu button:hover{background:var(--line)}}
+.menu p{padding:12px 8px 4px;margin:0;font-size:var(--t1);color:var(--mut)}.menu.wide button{min-height:48px}.menu [aria-checked=false] b+.ok{display:none}
+.sel{position:relative;display:grid}.sel>button{position:absolute;inset:0;z-index:1;border-radius:var(--r2)}
 .meter{display:flex;gap:2px;height:8px;border-radius:4px;overflow:hidden;background:var(--up);margin:8px 0}.meter i{background:var(--acc)}.meter .ov{background:var(--over)}
 
 /* Sideways swipes turn the month. */
@@ -177,7 +179,7 @@ nav button,nav svg,.chip,.th{transition:color .2s,background-color .2s,box-shado
 .enter #ychart .b{animation:rise .5s var(--ease) backwards;transform-box:fill-box;transform-origin:var(--o)}
 .cb.open>*{animation:enter .25s var(--ease) backwards}.cb.open{--dy:-6px}
 .row.new{animation:fresh 1.6s ease-out}.row.new .ci{animation:pop .4s var(--ease)}
-dialog[open]{animation:sheet .28s var(--ease)}#tmenu:popover-open{animation:menu .2s var(--ease)}dialog[open]::backdrop{animation:fade .28s}
+dialog[open]{animation:sheet .28s var(--ease)}.menu:popover-open{animation:menu .2s var(--ease)}dialog[open]::backdrop{animation:fade .28s}
 #toast{animation:enter .25s var(--ease)}.th[aria-pressed=true] i{animation:pop .35s var(--ease)}
 #qprev.open>*{animation:enter .22s var(--ease) backwards}
 }
