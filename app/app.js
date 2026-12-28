@@ -171,11 +171,18 @@ const quickTrip=()=>{const o=S.trips.filter(t=>t.open),t=ui.quick.trip;return t=
 const keepTrip=t=>{ui.quick.trip=t;try{t===undefined?localStorage.removeItem('budgetto-trip'):localStorage.setItem('budgetto-trip',JSON.stringify(t))}catch{}};
 try{ui.quick.trip=JSON.parse(localStorage.getItem('budgetto-trip'))??undefined}catch{}
 function drawQuick(){bare(quickView)}
+// On a phone the keyboard hides the lower half, so typing brings the field and its options up under the month bar.
+const narrow=matchMedia('(max-width:899px)');
+function liftQuick(){
+  if(ui.tab!=='list'||!$('qi').value)return;
+  if(!narrow.matches)return $('qa').scrollIntoView({block:'nearest',behavior:calm.matches?'instant':'smooth'});
+  $('v-list').style.minHeight='calc(100vh + 160px)';scrollTo({top:scrollY+$('qa').getBoundingClientRect().top-$('mbar').offsetHeight-6,behavior:calm.matches?'instant':'smooth'});
+}
 function quickView(){
   const v=$('qi').value.trim(),Q=ui.quick,rs=v?quickRows():[],ok=rs.length>0&&rs.every(r=>r.a!==null);
   $('qgo').disabled=!ok;$('qgo').textContent=rs.length>1&&ok?$t('Add {0}',rs.length):$t('Add');$('qfreq').hidden=!!v||isFut(ui.p);
   if(!v){ui.quick={trip:Q.trip};$('qprev').innerHTML='';return}
-  if(!$('qprev').innerHTML){$('qprev').classList.add('open');setTimeout(()=>$('qprev').classList.remove('open'),300)}
+  if(!$('qprev').innerHTML){requestAnimationFrame(liftQuick);$('qprev').classList.add('open');setTimeout(()=>$('qprev').classList.remove('open'),300)}
   const one=rs.length===1,at=rs.map(place),tr=at[0].pl?'':S.trips.filter(t=>t.open).map(t=>`<button type="button" class="chip tint" style="--h:var(--acc)" data-qtrip="${esc(t.n)}" aria-pressed="${t.n===quickTrip()}">${svg(ICON.trip[1])}${esc(t.n)}</button>`).join(''),cat=r=>one&&Q.c||S.guess(r.n).c;
   const pv=rs.map(r=>`<div class="row">${ico(cat(r))}<span><b>${esc(r.n)}</b><small>${catText(cat(r))}${one?'':' · '+placeName(place(r))}</small></span><em class="${r.a>0?'pos':''}">${r.a===null?`<span class="mut">${$t('amount?')}</span>`:eur(r.a,1)}</em></div>`).join('');
   const old=$('qcats')?.scrollLeft||0;
@@ -214,7 +221,7 @@ async function quickSave(){
   const rs=quickRows();if(!rs.length||rs.some(r=>r.a===null))return;
   const now=Date.now(),w=rs.map((r,i)=>{const v=quickDoc(r,rs.length===1);return[newId(),{...v,ts:now+i}]});
   const was={p:ui.p,left:totals(ui.p).left};
-  const undo=await commit(w);$('qi').value='';$('qi').inputMode='text';ui.quick={trip:ui.quick.trip};see(w[w.length-1][1].p);ui.open.daily=ui.open.plan=true;draw();celebrate(w.map(x=>x[1]),was);
+  const undo=await commit(w);$('qi').value='';$('qi').inputMode='text';ui.quick={trip:ui.quick.trip};see(w[w.length-1][1].p);ui.open.daily=ui.open.plan=true;draw();if(narrow.matches){$('v-list').style.minHeight='';scrollTo({top:0,behavior:'instant'})}celebrate(w.map(x=>x[1]),was);
   toast(w.length>1?$t('{0} added, {1}',w.length,eur(sum(w,x=>x[1].a),1)):(x=>x.pl||x.d>today()?$t('{0} {1} planned for {2}',x.n,eur(x.a,1),placeName(x)):$t('{0} {1} added to {2}',x.n,eur(x.a,1),$t(x.c)))(w[0][1]),undo);
 }
 
