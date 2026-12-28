@@ -133,8 +133,10 @@ function drawRows(){
   };
   ticks('inst','inst',$t('Instalments'),ins,ft?$t('{0} in {1}',ins.length,mo(ui.p,'l')):$t('{0} this month',ins.length));
   ticks('fixed','fixed',$t('Salary and fixed costs'),fx,$t('{0} entries',fx.length));
-  const cn=new Set(closed.map(r=>tid(r.t))).size;
-  h+=`<div class="foot"><span>${cn?cn>1?$t('Plus {0} closed trips: {1}',cn,eur(sum(closed),1)):$t('Plus {0} closed trip: {1}',cn,eur(sum(closed),1)):''}</span><button class="link" data-act="trips">${$t('All trips')}</button></div>`;
+  // Closed trips of this month share one section, folded away until it is opened.
+  if(closed.length){const g=new Map();for(const r of closed){const k=tid(r.t);g.has(k)||g.set(k,[]);g.get(k).push(r)}
+    h+=chap('trips','trip',$t('Trips'),[...g.values()].map(v=>esc(v[0].t)).join(', '),closed,()=>[...g.values()].map(v=>`<div class="dayh"><span>${esc(v[0].t)}</span><span>${eur(sum(v),1)}</span></div>${v.sort((a,b)=>(b.d||'').localeCompare(a.d||'')).map(r=>rowHTML(r)).join('')}`).join(''))}
+  h+=`<div class="foot"><span></span><button class="link" data-act="trips">${$t('All trips')}</button></div>`;
   $('list').innerHTML=h;
 }
 
