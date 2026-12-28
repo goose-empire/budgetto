@@ -574,12 +574,34 @@ function draw(){drawBar();({list:drawList,budget:drawBudget,year:drawYear,settin
 // Replays the short entrance of a view; dx says from which side a month comes.
 function enter(dx=0){const v=$('v-'+ui.tab);for(const x of document.querySelectorAll('.enter'))x.classList.remove('enter');v.style.setProperty('--dx',dx+'px');v.style.setProperty('--dy',dx?'0px':'8px');void v.offsetWidth;v.classList.add('enter');clearTimeout(enter.t);enter.t=setTimeout(()=>v.classList.remove('enter'),900)}
 function go(t){ui.tab=t;$('v-list').style.minHeight='';for(const v of TABS)$('v-'+v).hidden=v!==t;for(const b of $('nav').children)b.dataset.tab===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');draw();enter();scrollTo(0,0)}
+// Goes n months on; false when there is no such month.
+function turn(n,dx){const p=months()[months().indexOf(ui.p)+n];if(!p)return false;ui.p=p;ui.all=false;draw();enter(n*dx);return true}
+// A sideways swipe over the month turns it like the arrows do. Rows that scroll sideways, fields and the screen edges (the phone's own back gesture) keep their swipes.
+{
+  let s=null;const app=$('app'),view=()=>$('v-'+ui.tab),back=x=>{const v=view();v.style.transform='';if(!calm.matches)v.animate([{transform:`translateX(${x}px)`},{transform:'none'}],{duration:220,easing:'cubic-bezier(.2,.7,.2,1)'})};
+  app.addEventListener('touchstart',e=>{
+    const t=e.touches[0];if(s?.on)back(s.x);s=null;
+    if(e.touches.length>1||!['list','budget'].includes(ui.tab)||ui.search||t.clientX<24||t.clientX>innerWidth-24||e.target.closest('.strip,.scroll,input,textarea,select'))return;
+    s={x0:t.clientX,y0:t.clientY,t:e.timeStamp,x:0,on:false};
+  },{passive:true});
+  app.addEventListener('touchmove',e=>{
+    if(!s)return;const t=e.touches[0],x=t.clientX-s.x0,y=t.clientY-s.y0;
+    if(!s.on){if(Math.abs(y)>10&&Math.abs(y)>=Math.abs(x)){s=null;return}if(Math.abs(x)<12||Math.abs(x)<Math.abs(y)*1.4)return;s.on=true}
+    const more=months()[months().indexOf(ui.p)+(x<0?1:-1)];s.d=x;s.x=x*(more?.6:.2);view().style.transform=`translateX(${s.x}px)`;
+  },{passive:true});
+  const end=e=>{
+    const g=s;s=null;if(!g?.on)return;const fast=Math.abs(g.d)/(e.timeStamp-g.t)>.45&&Math.abs(g.d)>30;
+    if(e.type==='touchend'&&(Math.abs(g.d)>innerWidth*.25||fast)){view().style.transform='';if(turn(g.d<0?1:-1,56))return}
+    back(g.x);
+  };
+  app.addEventListener('touchend',end);app.addEventListener('touchcancel',end);
+}
 function focusQuick(){ui.search=false;if(ui.tab!=='list'||ui.p!==last()){if(!isFut(ui.p))ui.p=last();go('list')}else drawList();scrollTo(0,0);$('qi').focus()}
 document.addEventListener('click',e=>{
   const b=e.target.closest('button,[data-go]');if(!b)return;const D=b.dataset,a=D.act;
   if(a==='veil'){veil(!veiled);draw();if($('qi').value)drawQuick()}
   if(D.tab)go(D.tab);
-  if(D.step){ui.p=months()[months().indexOf(ui.p)+ +D.step]||ui.p;ui.all=false;draw();enter(+D.step*12)}
+  if(D.step)turn(+D.step,12)
   if(D.go){ui.p=D.go;go('budget')}
   if(D.chap){ui.open[D.chap]=!ui.open[D.chap];drawRows();const s=[...document.querySelectorAll('[data-chap]')].find(x=>x.dataset.chap===D.chap);s?.focus({preventScroll:true});s?.nextElementSibling?.classList.add('open')}
   if(D.cat)catSheet(D.cat);
