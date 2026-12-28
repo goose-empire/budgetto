@@ -167,8 +167,22 @@ const quickRows=()=>parseQuick($('qi').value,today());
 const inDays=n=>{const d=day(today());d.setDate(d.getDate()+n);return iso(d)};
 const place=r=>{const Q=ui.quick,m=Q.d?'':Q.m||(r.m?(r.m<last()?last():r.m):!r.e&&isFut(ui.p)?ui.p:'');return m?{p:m,pl:true,d:null}:{p:per(Q.d||r.d),d:Q.d||r.d}};
 const placeName=x=>x.pl?mName(x.p):dayName(x.d);
-// The open trip a quick entry goes into: the newest one, unless another was tapped or it was switched off.
-const quickTrip=()=>{const o=S.trips.filter(t=>t.open),t=ui.quick.trip;return t===false||!o.length?'':(o.find(x=>x.n===t)||o[0]).n};
+// The trip on the split button: the one picked last, else the newest open one. A quick entry goes into it unless it is switched off ({off:name}).
+const shownTrip=()=>{const o=S.trips.filter(t=>t.open),t=ui.quick.trip;return(o.find(x=>x.n===(t?.off||t))||o[0])?.n||''};
+const quickTrip=()=>ui.quick.trip===false||ui.quick.trip?.off?'':shownTrip();
+const tripSplit=()=>{const n=shownTrip(),on=!!quickTrip();return n&&`<span class="chip tint split${on?' on':''}" style="--h:var(--acc)"><button type="button" data-qtrip="${esc(n)}" aria-pressed="${on}">${svg(ICON.trip[1])}<span>${esc(n)}</span></button><button type="button" id="tmore" popovertarget="tmenu" aria-haspopup="menu" aria-label="${$t('Choose a trip')}">${chev}</button></span>`};
+// Its menu lies above everything (popover), so the scrolling row cannot cut it. It stays with the button when the page moves.
+const tmenu=$('tmenu'),tplace=()=>{const b=$('tmore')?.parentNode.getBoundingClientRect();if(!b)return tmenu.hidePopover();
+  const vv=window.visualViewport,h=tmenu.offsetHeight||tmenu.children.length*52+16,up=b.bottom+8+h>(vv?vv.offsetTop+vv.height:innerHeight)&&b.top-8-h>0;
+  tmenu.style.left=Math.max(12,Math.min(b.left,innerWidth-(tmenu.offsetWidth||264)-12))+'px';tmenu.style.top=(up?b.top-8-h:b.bottom+8)+'px';tmenu.classList.toggle('up',up)};
+tmenu.addEventListener('beforetoggle',e=>{
+  if(e.newState!=='open')return;const now=quickTrip(),it=(n,ic,t,x='')=>`<button type="button" role="menuitemradio" data-qpick="${esc(n)}" aria-checked="${n===now}">${ic}<b>${t}</b><em>${x}</em><svg class="ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></button>`;
+  tmenu.innerHTML=S.trips.filter(t=>t.open).map(t=>it(t.n,ico('trip'),esc(t.n),t.rows.length?eur(sum(t.rows),1):'')).join('')+it('','<i class="ci none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></i>',$t('No trip'))
+  +`<button type="button" role="menuitem" class="all" data-act="trips"><i class="ci none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></i><b>${$t('New or closed trip')}</b></button>`;tplace()});
+tmenu.addEventListener('toggle',e=>{const o=e.newState==='open';$('tmore')?.setAttribute('aria-expanded',o);if(o){tplace();tmenu.querySelector('[aria-checked=true]')?.focus({preventScroll:true})}});
+tmenu.addEventListener('keydown',e=>{const d={ArrowDown:1,ArrowUp:-1}[e.key];if(!d)return;e.preventDefault();const l=[...tmenu.children];l[(l.indexOf(document.activeElement)+d+l.length)%l.length].focus()});
+const tmove=()=>{if(tmenu.matches(':popover-open'))tplace()};addEventListener('scroll',tmove,{passive:true});addEventListener('resize',tmove);window.visualViewport?.addEventListener('resize',tmove);
+$('qprev').addEventListener('scroll',tmove,{passive:true,capture:true});
 // The last choice stays for the next expenses, also after the app is closed. A newly opened trip starts switched on.
 const keepTrip=t=>{ui.quick.trip=t;try{t===undefined?localStorage.removeItem('budgetto-trip'):localStorage.setItem('budgetto-trip',JSON.stringify(t))}catch{}};
 try{ui.quick.trip=JSON.parse(localStorage.getItem('budgetto-trip'))??undefined}catch{}
@@ -193,7 +207,7 @@ function quickView(){
   $('qgo').disabled=!ok;$('qgo').textContent=rs.length>1&&ok?$t('Add {0}',rs.length):$t('Add');$('qfreq').hidden=!!v||isFut(ui.p);
   if(!v){ui.quick={trip:Q.trip};$('qprev').innerHTML='';return}
   if(!$('qprev').innerHTML){requestAnimationFrame(liftQuick);$('qprev').classList.add('open');setTimeout(()=>$('qprev').classList.remove('open'),300)}
-  const one=rs.length===1,at=rs.map(place),tr=at[0].pl?'':S.trips.filter(t=>t.open).map(t=>`<button type="button" class="chip tint" style="--h:var(--acc)" data-qtrip="${esc(t.n)}" aria-pressed="${t.n===quickTrip()}">${svg(ICON.trip[1])}${esc(t.n)}</button>`).join(''),cat=r=>one&&Q.c||S.guess(r.n).c;
+  const one=rs.length===1,at=rs.map(place),tr=at[0].pl?'':tripSplit(),cat=r=>one&&Q.c||S.guess(r.n).c;
   const pv=rs.map(r=>`<div class="row">${ico(cat(r))}<span><b>${esc(r.n)}</b><small>${catText(cat(r))}${one?'':' · '+placeName(place(r))}</small></span><em class="${r.a>0?'pos':''}">${r.a===null?`<span class="mut">${$t('amount?')}</span>`:eur(r.a,1)}</em></div>`).join('');
   const old=$('qcats')?.scrollLeft||0;
   $('qprev').innerHTML=pv+(one?`<div class="strip" id="qcats">${tr}${[cat(rs[0]),...CATS.filter(c=>c!==cat(rs[0]))].map(c=>`<button type="button" class="chip tint" ${tint(c)} data-qc="${esc(c)}" aria-pressed="${c===cat(rs[0])}">${svg(ICON[c][1])}${cT(c)}</button>`).join('')}</div>`:'')
@@ -533,8 +547,8 @@ async function submit(){
   if(d.k==='cat'||d.k==='est'){const id=d.k==='est'?'everyday':lid(d.c),old=raw.limits.find(x=>x.id===id),s=$('fl').value.trim(),v=s===''?null:parseAmount(s);if(v!==null&&!(v>=0))return E($t('Enter the limit as a number.'));if(v===null){if(old)await db.doc('limits/'+id).delete()}else await put('limits/'+id,{v});shut();toast(d.k==='est'?$t('Forecast updated'):$t('Limit saved'))}
   if(d.k==='payday'){const n=+$('fl').value;await saveConf({day:n===24?null:n});shut();toast($t('Salary day saved'))}
   if(d.k==='salary'){const s=$('fl').value.trim(),v=s?parseAmount(s):null;if(v!==null&&!(v>0))return E($t('Enter the salary as a number.'));await saveConf({salary:v});shut();toast($t('Salary saved'))}
-  if(d.k==='trips'){const n=$('fn').value.trim();if(!n)return E($t('Give the trip a name.'));await setTrip(n,false);shut();toast($t('{0} is open',n))}
-  if(d.k==='trip'){const op=S.trips.find(t=>t.n===d.n).open;shut();if(op)await closeTrip(d.n);else{await setTrip(d.n,false);toast($t('{0} is open again.',d.n))}}
+  if(d.k==='trips'){const n=$('fn').value.trim();if(!n)return E($t('Give the trip a name.'));await setTrip(n,false);shut();if($('qi').value)drawQuick();toast($t('{0} is open',n))}
+  if(d.k==='trip'){const op=S.trips.find(t=>t.n===d.n).open;shut();if(op)await closeTrip(d.n);else{await setTrip(d.n,false);if($('qi').value)drawQuick();toast($t('{0} is open again.',d.n))}}
   if(d.k==='fixed'||d.k==='debt'){
     const a=A(),n=$('fn').value.trim(),c=chosen();if(!a)return E($t('Enter an amount.'));if(!n)return E($t('Give it a name.'));if(d.k==='fixed'&&!c)return E($t('Pick a category.'));
     if(d.k==='fixed'){await saveFixed(d.id,{n,a:-a,c,from:$('ffrom').value,to:$('fto').value,day:+$('fday').value},E);return}
@@ -643,10 +657,11 @@ document.addEventListener('click',e=>{
   if(a==='signout'){b.disabled=true;Store.leave().catch(e=>{b.disabled=false;if($('err'))$('err').textContent=$t(e.message);else toast($t(e.message))})}
   if(a==='est')estSheet();if(a==='payday')dayForm();if(a==='salary')salaryForm();
   if(D.settheme){setTheme(D.settheme);for(const x of $('themes').children)x.setAttribute('aria-pressed',x===b);busy(null,()=>saveConf({theme:D.settheme}))}
-  if(D.qtrip){keepTrip(quickTrip()===D.qtrip?false:D.qtrip);drawQuick()}
+  if(D.qtrip){keepTrip(quickTrip()===D.qtrip?{off:D.qtrip}:D.qtrip);drawQuick()}
+  if('qpick'in D){keepTrip(D.qpick||{off:shownTrip()});tmenu.hidePopover();drawQuick();$('tmore')?.focus({preventScroll:true})}
   if(a==='plus')focusQuick();if(a==='more'){ui.all=true;drawRows()}
   if(a==='search'){ui.search=!ui.search;$('q').value='';drawList();if(ui.search)$('q').focus()}
-  if(a==='trips')tripsSheet();if(a==='newinst')txForm(null,{inst:true});
+  if(a==='trips'){tmenu.hidePopover();tripsSheet()}if(a==='newinst')txForm(null,{inst:true});
   if(a==='dates')dateForm();if(a==='start')startForm();if(a==='newfixed')fixedForm();if(a==='newdebt')debtForm();if(a==='close')leave();if(a==='keep')$('ask').close();if(a==='discard'){$('ask').close();shut()}
   if(a==='del')busy(b,del);if(a==='export')exportExcel();
   if(a==='sample'){ui.err='';analyse(readN26(sample()).rows,{sample:true});drawImport();scrollTo(0,0)}
