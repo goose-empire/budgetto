@@ -68,6 +68,7 @@ button.row b,.row em{transition:color .15s}button.row:hover b{color:var(--acc)}
 /* Expenses */
 .duebar{background:var(--soft);border-radius:var(--r3);padding:16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
 .sum{display:block;width:100%;padding:0 4px}.sum strong,.hero .big{font-size:var(--t5);line-height:1.1;font-weight:600;letter-spacing:-.07em;font-stretch:75%}.sum p b,.hero p b{font-weight:500}
+.sum{padding:4px 4px 8px}.sum .meter{margin:16px 0 12px}
 #qa{display:grid;gap:12px}#qa>label{font-weight:600;font-size:var(--t3);line-height:1.35;letter-spacing:-.03em}.qrow{display:flex;gap:8px}.qrow input{flex:1}
 #qprev{display:grid;gap:12px}
 .dstep{display:grid;grid-template-columns:44px minmax(96px,auto) 44px;align-items:center;text-align:center;background:var(--up);border-radius:var(--r2);font-size:var(--t1);flex:none}.dstep button{height:44px;text-align:center;font-size:var(--t3);color:var(--acc)}
