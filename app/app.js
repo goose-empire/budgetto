@@ -172,14 +172,15 @@ const shownTrip=()=>{const o=S.trips.filter(t=>t.open),t=ui.quick.trip;return(o.
 const quickTrip=()=>ui.quick.trip===false||ui.quick.trip?.off?'':shownTrip();
 const tripSplit=()=>{const n=shownTrip(),on=!!quickTrip();return n&&`<span class="chip tint split${on?' on':''}" style="--h:var(--acc)"><button type="button" data-qtrip="${esc(n)}" aria-pressed="${on}">${svg(ICON.trip[1])}<span>${esc(n)}</span></button><button type="button" id="tmore" popovertarget="tmenu" aria-haspopup="menu" aria-label="${$t('Choose a trip')}">${chev}</button></span>`};
 // Our own menus lie above everything (popover), so no scrolling row or form cuts them. A menu stays with its button when the page moves, and opens upwards where there is more room.
+// Nothing can be drawn over a popover, so the part that reaches under the month bar is cut off.
 const mIcon=d=>`<i class="ci none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg></i>`,mNone=mIcon('M6 6l12 12M18 6L6 18'),mPlus=mIcon('M12 5v14M5 12h14');
 const mItem=(v,on,ic,t,x='')=>`<button type="button" role="menuitemradio" data-pick="${esc(v)}" aria-checked="${on}">${ic}<b>${t}</b>${x&&`<em>${x}</em>`}<svg class="ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></button>`;
 const mTrip=(t,on)=>mItem(t.n,on,ico('trip'),esc(t.n),t.rows.length?eur(sum(t.rows),1):'');
 function menu(el,opener,box,fill,pick){
   const items=()=>[...el.querySelectorAll('button')],put=()=>{
-    const o=opener();if(!o)return el.hidePopover();const b=box(o),vv=window.visualViewport,top=vv?vv.offsetTop:0,end=vv?top+vv.height:innerHeight,below=end-b.bottom-20,above=b.top-top-20,s=el.style;
+    const o=opener();if(!o)return el.hidePopover();const b=box(o),vv=window.visualViewport,seen=vv?vv.offsetTop:0,bar=o.closest('dialog')?0:$('mbar').getBoundingClientRect().bottom,top=Math.max(seen,bar),end=vv?seen+vv.height:innerHeight,below=end-b.bottom-20,above=b.top-top-(bar?12:20),s=el.style;
     if(el.classList.contains('wide'))s.width=b.width+'px';s.maxHeight='none';const h=el.offsetHeight||items().length*52+18,up=h>below&&above>below,H=Math.min(h,420,Math.max(120,up?above:below));
-    s.maxHeight=H+'px';s.left=Math.max(12,Math.min(b.left,innerWidth-(el.offsetWidth||288)-12))+'px';s.top=(up?b.top-8-H:b.bottom+8)+'px';el.classList.toggle('up',up)};
+    s.maxHeight=H+'px';s.left=Math.max(12,Math.min(b.left,innerWidth-(el.offsetWidth||288)-12))+'px';const y=up?b.top-8-H:b.bottom+8;s.top=y+'px';s.clipPath=y<bar?`inset(${bar-y}px -80px -80px)`:'';el.classList.toggle('up',up);if(bar&&y+H<=bar)el.hidePopover()};
   const move=e=>{if(el.matches(':popover-open')&&!(e.target instanceof Node&&el.contains(e.target))){const y=el.scrollTop;put();el.scrollTop=y}};
   el.addEventListener('beforetoggle',e=>{if(e.newState==='open'){el.innerHTML=fill(opener());put()}});
   el.addEventListener('toggle',e=>{const o=e.newState==='open';const b=opener();if(b?.hasAttribute('aria-haspopup'))b.setAttribute('aria-expanded',o);if(!o)return;put();const c=el.querySelector('[aria-checked=true]')||items()[0];if(c){el.scrollTop=c.offsetTop-el.clientHeight/2+26;c.focus({preventScroll:true})}});
