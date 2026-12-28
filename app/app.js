@@ -584,7 +584,7 @@ if(navigator.userAgentData?.brands.some(b=>b.brand==='Chromium')){
     document.documentElement.classList.add('lens');
   }).observe(nav);
 }
-function flow(){if(!calm.matches&&$('bead').offsetWidth)$('bead').animate([{scale:'1 1'},{scale:'1.22 .84',offset:.35},{scale:'.94 1.06',offset:.7},{scale:'1 1'}],{duration:520,easing:'ease-out'})}
+function flow(){if(!calm.matches&&$('bead').offsetWidth)$('bead').animate([{opacity:0},{opacity:1}],{duration:180,easing:'ease-out'})}
 function go(t){if(t!==ui.tab)flow();ui.tab=t;$('v-list').style.minHeight='';for(const v of TABS)$('v-'+v).hidden=v!==t;for(const b of $('nav').children)b.dataset.tab===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');draw();enter();scrollTo(0,0)}
 // Goes n months on; false when there is no such month.
 function turn(n,dx){const p=months()[months().indexOf(ui.p)+n];if(!p)return false;ui.p=p;ui.all=false;draw();enter(n*dx);return true}

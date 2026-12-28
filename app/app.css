@@ -133,7 +133,7 @@ dialog form{padding:16px 16px 0;display:grid;gap:16px;grid-template-columns:minm
 @media(min-width:641px){#plang{display:none}#top{gap:16px}nav{align-items:center}nav [data-tab=settings]{margin-left:auto;width:44px;height:44px;padding:0;justify-content:center}nav [data-tab=settings] span{display:none}nav [aria-current]{background:color-mix(in oklab,var(--acc) 16%,var(--bg));box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--acc) 38%,transparent),0 0 18px color-mix(in oklab,var(--acc) 22%,transparent)}}
 @media(max-width:640px){
 #langs{display:none}#eye{margin-left:auto;margin-right:-12px}#top{min-height:48px}#themes{grid-template-columns:1fr 1fr}
-/* Liquid glass: a floating capsule that bends what is behind it, and a drop that flows to the open tab. */
+/* Liquid glass: a floating capsule that bends what is behind it, and a brighter spot under the open tab. */
 nav{--edge:max(12px,env(safe-area-inset-bottom,0px));position:fixed;inset:auto 12px var(--edge);height:64px;gap:0;margin:0;padding:4px;border-radius:32px;z-index:6;display:grid;grid-template-columns:1fr 1fr 60px 1fr 1fr;isolation:isolate;background:linear-gradient(180deg,color-mix(in oklab,var(--ink) 12%,transparent),color-mix(in oklab,var(--ink) 3%,transparent)),color-mix(in oklab,var(--nav) 52%,transparent);-webkit-backdrop-filter:blur(10px) saturate(1.8);backdrop-filter:blur(10px) saturate(1.8);box-shadow:inset 0 1px 0 color-mix(in oklab,var(--ink) 42%,transparent),inset 0 0 0 1px color-mix(in oklab,var(--ink) 13%,transparent),inset 0 -8px 16px -10px color-mix(in oklab,var(--ink) 30%,transparent),0 12px 32px #000a}
 .lens nav{-webkit-backdrop-filter:url(#lens) blur(3px) saturate(1.7);backdrop-filter:url(#lens) blur(3px) saturate(1.7)}
 nav button{flex-direction:column;gap:2px;height:56px;padding:0;justify-content:center;font-size:var(--t1);color:color-mix(in oklab,var(--ink) 74%,var(--mut));text-shadow:0 0 6px var(--bg)}nav button:nth-child(3){grid-column:4}
@@ -150,7 +150,6 @@ dialog{margin-bottom:0;width:100vw;max-width:100vw;border-radius:var(--r3) var(-
 
 /* Motion: short, small, and only when something changed. */
 @media(prefers-reduced-motion:no-preference){
-#bead{transition:left .5s cubic-bezier(.3,1.35,.5,1)}
 .tick.pop i{animation:tick-in .5s var(--ease) var(--t,0ms) both}.tick.pop path{animation:tick-draw .35s ease-out calc(var(--t,0ms) + 140ms) both}.tick.pop i::after{content:"";position:absolute;inset:-2px;border-radius:50%;border:2px solid var(--good);animation:tick-ring .7s ease-out calc(var(--t,0ms) + 80ms) both;pointer-events:none}.allok.pop{animation:tick-all .6s var(--ease) calc(var(--t,0ms) + 350ms) both}
 body,.card,.chap,.cat,nav,#ystats div{transition:background-color .3s}
 nav button,nav svg,.chip,.th{transition:color .2s,background-color .2s,box-shadow .2s,border-color .2s,scale .15s}
