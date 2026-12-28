@@ -26,7 +26,7 @@ h1,h2,h3,p{margin:0}h1{font-size:var(--t4);line-height:1.2;font-weight:600;lette
 nav{display:flex;gap:4px;flex:1}nav button{display:flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:var(--r2);color:var(--mut)}nav button:hover{color:var(--ink)}
 nav [aria-current],nav [aria-current]:hover{color:var(--acc);font-weight:600}
 main>section,#mbar{max-width:1152px;margin:0 auto;padding:0 16px}
-#mbar{display:flex;align-items:center;gap:4px;position:sticky;top:0;z-index:4;background:var(--bg);padding-block:16px}
+#mbar{display:flex;align-items:center;gap:4px;position:sticky;top:0;z-index:4;background:var(--bg);padding-block:16px 2px}#mbar:not([hidden])~section{padding-top:14px}
 #mname{font-size:var(--t3);font-weight:600;letter-spacing:-.03em;min-height:44px;padding:0 4px;line-height:1.25}#mname small{display:block;margin-top:4px}
 #sbtn{margin-left:auto}
 .ic{width:44px;height:44px;display:grid;place-items:center;border-radius:var(--r2);flex:none}.ic:disabled{opacity:.25;cursor:default}.ic:hover:enabled{background:var(--up)}
@@ -120,11 +120,11 @@ dialog form{padding:16px 16px 0;display:grid;gap:16px;grid-template-columns:minm
 .mini{display:flex;gap:8px;height:112px;align-items:flex-end}.mini div{flex:1;text-align:center;font-stretch:75%}.mini i{display:block;background:var(--mid);border-radius:4px 4px 0 0;min-height:2px}.mini .now i{background:var(--acc)}
 #toast{position:fixed;left:50%;translate:-50%;bottom:24px;z-index:9;background:var(--ink);color:#10141a;padding:12px 16px;border-radius:var(--r2);font-size:var(--t1);display:flex;gap:16px;align-items:center;width:max-content;max-width:calc(100vw - 32px)}#toast button{font-weight:700;text-decoration:underline;min-height:32px}
 
-@media(min-width:900px){#v-list{grid-template-columns:400px minmax(0,1fr);gap:24px}.side{position:sticky;top:88px;align-self:start;max-height:calc(100vh - 100px);overflow-y:auto;padding-bottom:4px}.side .strip{flex-wrap:wrap}#v-list .mainc{gap:16px}.hero .big{font-size:64px}main{padding-top:8px}}
+@media(min-width:900px){#v-list{grid-template-columns:400px minmax(0,1fr);gap:24px}.side{position:sticky;top:74px;align-self:start;max-height:calc(100vh - 86px);overflow-y:auto;margin:-14px -16px 0;padding:14px 16px 4px}.side .strip{flex-wrap:wrap}#v-list .mainc{gap:16px}.hero .big{font-size:64px}main{padding-top:8px}}
 #langs{background:var(--card);margin-left:auto;font-size:var(--t1)}#langs span{min-height:36px;min-width:40px;color:var(--mut)}#langs input:checked+span{color:var(--ink)}
 #eye{color:var(--mut);margin-block:-4px}#eye .off{display:none}#eye[aria-pressed=true]{color:var(--acc)}#eye[aria-pressed=true] .off{display:inline}
 /* A saved amount in a form shows only once its field is tapped. */
-.veil{display:inline-block;filter:blur(min(.36em,10px));opacity:.8;-webkit-user-select:none;user-select:none}.veiled .saved .eu input:not(:focus){-webkit-text-security:disc;-webkit-text-fill-color:transparent;text-shadow:0 0 .4em var(--ink)}.veiled .saved .eu input::placeholder{color:transparent;-webkit-text-fill-color:transparent;text-shadow:none}
+.veil{display:inline-block;filter:blur(min(.36em,12px));opacity:.8;-webkit-user-select:none;user-select:none}.hero .veil{filter:blur(min(.36em,17px))}.veiled .saved .eu input:not(:focus){-webkit-text-security:disc;-webkit-text-fill-color:transparent;text-shadow:0 0 .4em var(--ink)}.veiled .saved .eu input::placeholder{color:transparent;-webkit-text-fill-color:transparent;text-shadow:none}
 @media(min-width:641px){#plang{display:none}#top{gap:16px}nav{align-items:center}nav [data-tab=settings]{margin-left:auto;width:44px;height:44px;padding:0;justify-content:center}nav [data-tab=settings] span{display:none}nav [aria-current]{background:color-mix(in oklab,var(--acc) 16%,var(--bg));box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--acc) 38%,transparent),0 0 18px color-mix(in oklab,var(--acc) 22%,transparent)}}
 @media(max-width:640px){
 #langs{display:none}#eye{margin-left:auto;margin-right:-12px}#top{min-height:48px}#themes{grid-template-columns:1fr 1fr}
