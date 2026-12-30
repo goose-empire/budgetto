@@ -1,5 +1,5 @@
 {
-  "base": "budgetto",
+  "base": "",
   "firebase": {
     "apiKey": "AIzaSyC_GrkOwrufb7RLv8RzedljahbYGLExSRY",
     "authDomain": "budgetto-943b0.firebaseapp.com",

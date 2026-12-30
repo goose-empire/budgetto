@@ -1,6 +1,6 @@
 // The whole app in a real browser: first start, offline, backup, and two devices in sync. All data here is made up.
 const{chromium}=require(process.env.PLAYWRIGHT||'playwright'),fs=require('fs'),path=require('path'),{serve}=require('../scripts/local');
-const A=(x,m)=>{console.log(x?'ok  ':'FAIL',m);if(!x)process.exitCode=1},U='http://localhost:8788/budgetto/',shots=path.join(__dirname,'shots');fs.mkdirSync(shots,{recursive:true});
+const A=(x,m)=>{console.log(x?'ok  ':'FAIL',m);if(!x)process.exitCode=1},U='http://localhost:8788/',shots=path.join(__dirname,'shots');fs.mkdirSync(shots,{recursive:true});
 const demo={app:'budgetto',version:1,docs:{'history/2026-11':{rows:[{id:'h1',n:'Salary',a:2500,c:'Work',s:'fixed',t:'',k:''},{id:'h2',n:'Rent',a:-900,c:'Household',s:'fixed',t:'',k:''},{id:'h3',n:'Supermarket',a:-320,c:'Food',s:'daily',t:'',k:''}]},'history/2026-12':{rows:[{id:'d1',n:'Salary',a:2500,c:'Work',s:'fixed',t:'',k:''},{id:'d2',n:'Rent',a:-900,c:'Household',s:'fixed',t:'',k:''}]},'fixed/rent':{n:'Rent',a:-900,c:'Household'}}};
 (async()=>{
   const pages=await serve(8788),b=await chromium.launch(process.env.CHROME?{executablePath:process.env.CHROME,args:['--no-sandbox']}:{});

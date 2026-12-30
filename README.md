@@ -13,22 +13,22 @@ A budget that runs from salary to salary. An installable app for phone and PC th
 ## Run it here
 
     npm install
-    npm run dev            # http://localhost:8787/budgetto/, with a local Firebase (needs Java 25)
+    npm run dev            # http://localhost:8787/, with a local Firebase (needs Java 25)
     npm test
     npm run test:browser   # needs: npx playwright install chromium
 
 ## Online
 
-GitHub Pages serves it at https://tiroshko.com/budgetto/. Every push to `main` is tested and then published.
+GitHub Pages serves it at https://budgetto.tiroshko.com/. Every push to `main` is tested and then published.
 
-Once, in the repository: Settings > Pages, set Source to "GitHub Actions" and the custom domain to `tiroshko.com`. Pages needs a public repository, or GitHub Pro for a private one. The domain's records point to GitHub. Code and site are public and hold only the app, never any numbers.
+Once, in the repository: Settings > Pages, set Source to "GitHub Actions" and the custom domain to `budgetto.tiroshko.com`. Pages needs a public repository, or GitHub Pro for a private one. At the domain's DNS, `budgetto` is a CNAME to `goose-empire.github.io`. Code and site are public and hold only the app, never any numbers.
 
 ## Sign-in and sync
 
 Uses Firebase on its free plan: Authentication with Google, and Cloud Firestore. In the Firebase console:
 
 1. Project settings > Your apps: add a web app and copy its config into `firebase` in `budgetto.config.json`. The config is public by design. Access is decided by the rules, not by the key. `googleClientId` is the web client ID shown under Authentication > Google.
-2. Authentication: enable Google, and add `tiroshko.com` to the authorized domains. In the Google Cloud console, under Credentials, add `https://tiroshko.com/budgetto/` to the authorized redirect URIs of that web client.
+2. Authentication: enable Google, and add `budgetto.tiroshko.com` to the authorized domains. In the Google Cloud console, under Credentials, add `https://budgetto.tiroshko.com/` to the authorized redirect URIs of that web client.
 3. Firestore: create the database in production mode and publish `firestore.rules`. After changing that file, publish it there again.
 
 ## Data

@@ -29,7 +29,7 @@ jobs:
     needs: test
     runs-on: ubuntu-latest
     permissions: { pages: write, id-token: write }
-    environment: { name: github-pages, url: "${{ steps.go.outputs.page_url }}budgetto/" }
+    environment: { name: github-pages, url: "${{ steps.go.outputs.page_url }}" }
     steps:
       - id: go
         uses: actions/deploy-pages@v5
