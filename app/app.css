@@ -6,7 +6,7 @@
 [data-theme=forest]{--s2:var(--acc);--bg:#0e1512;--nav:#131b17;--card:#17211c;--up:#222f28;--line:#2d3c34;--ink:#edf5f0;--mut:#8a9f94;--acc:#9be8bd;--acci:#08210f;--mid:#3f9468;--over:#ff9a80;--good:#d3e27c;--plan:#f3c08a;--hero:linear-gradient(160deg,#1d4c37,#183227);--hmut:#b7d2c3;--soft:#1b4231}
 
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-html{background:var(--bg);scroll-padding-top:120px}
+html{background:var(--bg);touch-action:pan-x pan-y;scroll-padding-top:120px}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 var(--t2)/1.5 "Martian Mono",ui-monospace,Menlo,monospace;font-stretch:87%;overflow-x:clip;padding-bottom:64px}
 button,input,select,textarea{font:inherit;font-stretch:inherit;color:inherit}button{cursor:pointer;background:none;border:0;padding:0;text-align:inherit}
 svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -82,7 +82,7 @@ button.row b,.row em{transition:color .15s}button.row:hover b{color:var(--acc)}
 .meter{display:flex;gap:2px;height:8px;border-radius:4px;overflow:hidden;background:var(--up);margin:8px 0}.meter i{background:var(--acc)}.meter .ov{background:var(--over)}
 
 /* Sideways swipes turn the month. */
-#v-list,#v-budget{touch-action:pan-y pinch-zoom}main{overflow-x:clip}
+#v-list,#v-budget{touch-action:pan-y}main{overflow-x:clip}
 
 /* Expenses */
 .duebar{background:var(--soft);border-radius:var(--r3);padding:16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
